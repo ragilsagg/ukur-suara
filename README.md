@@ -1,2 +1,2 @@
 # ukur-suara
-Proyek prototipe tugas matakuliah disfonia Politeknik Arutala Johana Hendarto 
+Proyek prototipe alat ukur suara untuk tugas matakuliah Disfonia Politeknik Arutala Johana Hendarto 
