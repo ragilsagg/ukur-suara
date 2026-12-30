@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ukur Suara</title>
+<meta name="description" content="Pengukur F0, rentang vokal, jitter, dan shimmer berdasarkan modalitas pada jurnal rujukan. Semua diproses di perangkat. Penunjang pemeriksaan akustik, bukan alat diagnosis.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; media-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0d9488">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d9488'/%3E%3Cpath d='M8 36h8l6-18 8 30 8-24 6 12h12' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+ --bg:#f4f7f8;--panel:#ffffff;--sub:#f1f5f9;--ink:#0f172a;--mute:#526071;--line:#cbd5e1;
+ --trace:#0d9488;--trace-soft:#e6f6f4;--go:#0f8c6c;--go-hov:#0b755a;--ongo:#fff;--stop:#e11d48;--grid:#e2e8f0;
+ --stim-bg:#f3faf9;--stim-bd:#99d5cd;--stim-ink:#132028;--mark-bg:#fde68a;--mark-ink:#451a03;
+ --danger:#b91c1c;--danger-bg:#fef2f2;--danger-bg-hov:#fee2e2;--danger-bd:#dc2626;--danger-solid:#dc2626;--danger-solid-bd:#991b1b;
+ --badge-bg:#dcfce7;--badge-ink:#166534;--badge-bd:#86efac;
+ --warn-ink:#b45309;--warn-bg:#fffbeb;--warn-bd:#fde68a;
+ --shadow:0 1px 2px rgba(15,23,42,.05);
+ --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ --font-stim:Georgia,"Iowan Old Style","Palatino Linotype","Book Antiqua","Times New Roman",serif;
+ color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+ --bg:#090d16;--panel:#111827;--sub:#1e293b;--ink:#f8fafc;--mute:#9aa8bb;--line:#334155;
+ --trace:#2dd4bf;--trace-soft:#0d2c2b;--go:#10b981;--go-hov:#059669;--ongo:#052e23;--stop:#fb7185;--grid:#1e293b;
+ --stim-bg:#0d1f23;--stim-bd:#1f6f6a;--stim-ink:#f1f7f7;--mark-bg:#713f12;--mark-ink:#fef3c7;
+ --danger:#fca5a5;--danger-bg:#331016;--danger-bg-hov:#45141c;--danger-bd:#f87171;--danger-solid:#dc2626;--danger-solid-bd:#fca5a5;
+ --badge-bg:#0f2e1d;--badge-ink:#86efac;--badge-bd:#166534;
+ --warn-ink:#fbbf24;--warn-bg:#29200c;--warn-bd:#78350f;
+ --shadow:0 1px 2px rgba(0,0,0,.35);
+ color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font-ui);-webkit-text-size-adjust:100%}
+main{max-width:960px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));padding-top:max(18px,env(safe-area-inset-top))}
+
+/* Header */
+.app-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.app-head h1{font-size:1.5rem;margin:0;letter-spacing:-.015em}
+.ver-pill{font-size:.76rem;font-weight:600;color:var(--trace);background:var(--trace-soft);border:1px solid var(--stim-bd);border-radius:999px;padding:3px 10px;white-space:nowrap}
+h2{font-size:1.08rem;margin:0 0 8px;letter-spacing:-.01em}
+h3{font-size:.94rem;margin:14px 0 4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:.9rem;line-height:1.5}
+
+/* Panels */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+
+/* Controls */
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 14px;min-height:46px;transition:background-color .15s,border-color .15s,box-shadow .15s}
+label{display:inline-flex;flex-direction:column;gap:4px;font-size:.81rem;font-weight:600;color:var(--mute)}
+input{width:170px}input[type=checkbox]{width:20px;min-height:20px;padding:0;accent-color:var(--trace)}
+input:disabled,select:disabled{opacity:.72;background:var(--sub);cursor:not-allowed}
+button{touch-action:manipulation;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover:not(:disabled){background:var(--sub)}
+button.main{background:var(--go);color:var(--ongo);border-color:var(--go)}
+button.main:hover:not(:disabled){background:var(--go-hov);border-color:var(--go-hov)}
+button.rec{background:var(--stop);color:#fff;border-color:var(--stop)}
+button.rec:hover:not(:disabled){filter:brightness(.94)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2.5px solid var(--trace);outline-offset:2px}
+.check-row{flex-direction:row;align-items:center;gap:9px;margin-top:8px;font-weight:500;color:var(--ink);font-size:.88rem;cursor:pointer}
+.sid-note{margin:7px 0 0;font-size:.79rem;color:var(--mute);line-height:1.35}
+.sid-note.locked{color:var(--trace);font-weight:600}
+
+/* Quick flow guide */
+.flow-box{background:var(--sub);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.flow-box summary{cursor:pointer;font-size:.84rem;font-weight:700;color:var(--ink);list-style:none;display:flex;align-items:center;justify-content:space-between}
+.flow-box summary::-webkit-details-marker{display:none}
+.flow-box summary::after{content:"Sembunyikan";font-weight:500;color:var(--mute);font-size:.78rem}
+.flow-box:not([open]) summary::after{content:"Tampilkan"}
+.flow-steps{margin:8px 0 0;padding:0;list-style:none;counter-reset:fstep;display:flex;flex-direction:column;gap:5px}
+.flow-steps li{counter-increment:fstep;display:flex;align-items:flex-start;gap:8px;font-size:.86rem;color:var(--ink);line-height:1.45}
+.flow-steps li::before{content:counter(fstep);flex:0 0 20px;height:20px;border-radius:999px;background:var(--trace-soft);color:var(--trace);border:1px solid var(--stim-bd);font-size:.73rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
+
+/* Status & diag */
+#msg{color:var(--mute);font-size:.9rem;margin:10px 0 0;padding:8px 11px;border-radius:8px;background:var(--sub);border:1px solid transparent}
+#msg.err{color:var(--danger);background:var(--danger-bg);border-color:var(--danger-bd)}
+.diag{color:var(--mute);font-size:.81rem;margin:6px 0 0;font-variant-numeric:tabular-nums}
+.diag.warn,.warn-txt{color:var(--warn-ink)}
+.warn-note{color:var(--warn-ink);font-size:.8rem;margin-top:3px;font-weight:500}
+
+/* Live F0 panel */
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.big b{font-size:2.7rem;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.big span{color:var(--mute);font-size:.96rem}
+canvas{width:100%;height:170px;display:block;border-radius:8px}
+.hint{color:var(--mute);font-size:.86rem;margin:4px 0}
+.tip-box{background:var(--warn-bg);border:1px solid var(--warn-bd);color:var(--warn-ink);border-radius:9px;padding:8px 12px;font-size:.83rem;margin:6px 0 10px;line-height:1.45}
+
+/* Task cards */
+.tasks-grid{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+.task-card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px 16px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+.th{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.th-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:1.02rem}
+.task-num{width:26px;height:26px;border-radius:8px;background:var(--trace-soft);color:var(--trace);border:1px solid var(--stim-bd);font-size:.84rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:0 0 26px}
+.done-badge{font-size:.74rem;font-weight:700;color:var(--badge-ink);background:var(--badge-bg);border:1px solid var(--badge-bd);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.done-badge[hidden]{display:none}
+.tm{color:var(--stop);font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums}
+
+/* Per-line instructions */
+.steps-wrap{margin-top:12px}
+.section-mini{font-size:.73rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:tstep;display:flex;flex-direction:column;gap:6px}
+ol.steps li{counter-increment:tstep;display:flex;align-items:flex-start;gap:9px;font-size:.91rem;line-height:1.48;color:var(--ink)}
+ol.steps li::before{content:counter(tstep);flex:0 0 21px;height:21px;border-radius:999px;background:var(--sub);color:var(--mute);border:1px solid var(--line);font-size:.74rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
+
+/* Distinct Stimulus Textbox */
+.stim-box{margin-top:14px;background:var(--stim-bg);border:1.5px solid var(--stim-bd);border-left:5px solid var(--trace);border-radius:11px;padding:14px 18px}
+.stim-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.stim-label{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--trace)}
+.stim-tools{display:inline-flex;align-items:center;gap:5px}
+.btn-zoom{min-height:32px;padding:2px 9px;font-size:.82rem;font-weight:700;border-radius:7px;background:var(--panel);border:1px solid var(--stim-bd);color:var(--ink)}
+.fs-ind{font-size:.75rem;color:var(--mute);min-width:36px;text-align:center;font-variant-numeric:tabular-nums}
+.stim-passage{margin:0;font-family:var(--font-stim);font-size:20px;line-height:1.9;letter-spacing:.006em;color:var(--stim-ink);max-width:68ch}
+.stim-sentence{margin:2px 0;font-family:var(--font-stim);font-size:1.38rem;line-height:1.65;color:var(--stim-ink);text-align:center;padding:6px 4px}
+.stim-mark{background:var(--mark-bg);color:var(--mark-ink);padding:1px 6px;border-radius:5px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.stim-cue{margin:2px 0 0;font-family:var(--font-stim);font-size:1.58rem;line-height:1.3;font-weight:700;color:var(--stim-ink);text-align:center;padding-top:2px}
+.stim-song{margin:2px 0 0;font-family:var(--font-stim);font-size:1.28rem;line-height:1.45;font-style:italic;color:var(--stim-ink);text-align:center;padding-top:2px}
+.stim-sub{margin:4px 0 2px;font-family:var(--font-ui);font-size:.86rem;color:var(--mute);text-align:center}
+.stim-note{margin:7px 0 0;font-size:.78rem;color:var(--mute);font-style:italic;line-height:1.4}
+
+.task-act{margin-top:14px;display:flex;align-items:center;gap:10px}
+.task-act button{min-width:160px;min-height:48px}
+
+/* Tables */
+.btn-sm{padding:5px 11px;min-height:36px;font-size:.83rem}
+.tw{overflow-x:auto;margin-top:6px;border:1px solid var(--line);border-radius:9px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.85rem;background:var(--panel)}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th{color:var(--mute);font-weight:600;background:var(--sub)}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+.empty{color:var(--mute);font-size:.87rem;text-align:center !important;padding:12px}
+
+/* Export & Destructive Delete Toolbar */
+.export-bar{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.export-left{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.export-right{display:flex;align-items:flex-end}
+button.btn-danger{
+ background:var(--danger-bg);
+ color:var(--danger);
+ border:1.5px solid var(--danger-bd);
+ font-weight:700;
+ padding:9px 15px;
+}
+button.btn-danger:hover:not(:disabled){
+ background:var(--danger-bg-hov);
+ border-color:var(--danger-solid);
+}
+button.btn-danger:focus-visible{outline:2.5px solid var(--danger-solid);outline-offset:2px}
+button.btn-danger.armed{
+ background:var(--danger-solid);
+ color:#fff;
+ border-color:var(--danger-solid-bd);
+ box-shadow:0 0 0 3px rgba(220,38,38,.25);
+}
+button.btn-danger.armed:hover:not(:disabled){
+ background:#b91c1c;
+}
+button.btn-danger svg{width:16px;height:16px;flex:0 0 16px}
+
+details summary{cursor:pointer;font-weight:600}
+ul{margin:6px 0 6px 18px;padding:0}li{margin:3px 0;font-size:.86rem;color:var(--mute)}
+
+/* Responsive polish for phones & tablets */
+@media (max-width:640px){
+ .panel{padding:14px}
+ .task-card{padding:13px}
+ .stim-box{padding:12px 14px}
+ .task-act button{width:100%}
+ .export-bar{flex-direction:column;align-items:stretch}
+ .export-right{width:100%;padding-top:6px;border-top:1px dashed var(--line)}
+ button.btn-danger{width:100%}
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px">Aplikasi ini membutuhkan JavaScript.</p></noscript>
+<main>
+<header class="app-head">
+ <h1>Ukur Suara</h1>
+ <span class="ver-pill">Prototipe v1.3.0-alpha</span>
+</header>
+<p class="sub">Pengukur F0 (nada), rentang vokal, jitter, dan shimmer dengan modalitas dari jurnal rujukan. Alat penunjang pemeriksaan akustik: menampilkan angka hasil pengukuran, tanpa diagnosis dan tanpa penilaian normal atau tidak normal.</p>
+
+<section class="panel">
+ <details class="flow-box" open>
+  <summary>Alur penggunaan singkat (4 langkah)</summary>
+  <ol class="flow-steps">
+   <li>Tekan <strong>Aktifkan mikrofon</strong> dan izinkan akses mikrofon di browser.</li>
+   <li>Isi <strong>Kode sesi</strong> (tanpa nama pasien; wajib diisi sebelum merekam dan otomatis terkunci selama sesi), lalu tekan <strong>Uji sunyi 1,5 s</strong> di ruangan tenang.</li>
+   <li>Rekam tugas yang diperlukan. Setiap tugas bisa diulang, hasil terakhir yang dipakai.</li>
+   <li>Unduh hasil <strong>CSV</strong> (pilih <em>Excel Indonesia</em> bila dibuka di Excel) dan berkas <strong>.wav</strong> bila ingin dicocokkan ke Praat.</li>
+  </ol>
+ </details>
+ <div class="row">
+  <button id="bMic" class="main">Aktifkan mikrofon</button>
+  <button id="bPre" disabled>Uji sunyi 1,5 s</button>
+  <label>Pitch floor<select id="floor"><option value="75" selected>75 Hz (standar)</option><option value="50">50 Hz (bas/rendah)</option></select></label>
+  <label>Pitch ceiling<select id="ceil"><option value="600" selected>600 Hz (standar)</option><option value="800">800 Hz (anak/tinggi)</option><option value="1000">1000 Hz (falseto/soprano)</option></select></label>
+  <label>Kode sesi<input id="sid" maxlength="30" placeholder="mis. P001 (tanpa nama)" autocomplete="off"></label>
+ </div>
+ <p id="sidNote" class="sid-note">Isi Kode sesi sebelum mulai merekam; kode terkunci otomatis setelah rekaman pertama agar data antar pasien tidak tertukar.</p>
+ <label class="check-row"><input type="checkbox" id="vt"> Suara serak atau aperiodik (voicing threshold diturunkan ke 0,25)</label>
+ <p id="msg" role="status" aria-live="polite">Mikrofon belum aktif. Gunakan ruangan tenang, jarak mikrofon sekitar 4–10 cm dari mulut.</p>
+ <p id="diag" class="diag"></p>
+</section>
+
+<section class="panel">
+ <div class="big"><b id="f0">–</b><span>Hz</span><span id="note"></span><span id="db"></span></div>
+ <canvas id="cv" aria-label="Kontur F0 terhadap waktu"></canvas>
+</section>
+
+<section class="panel" id="tasks">
+ <h2>Tugas pengukuran</h2>
+ <p class="hint">Klinisi tidak mendemonstrasikan nada agar pasien tidak meniru (Iwarsson 2019; Aubanel &amp; Nguyen 2020). Setiap tugas bisa diulang — hasil terakhir yang dipakai.</p>
+ <div id="cards" class="tasks-grid"></div>
+</section>
+
+<section class="panel">
+ <h2>Hasil pengukuran</h2>
+ <h3>F0 per tugas</h3>
+ <div class="tw"><table><thead><tr><th>Tugas</th><th>Durasi (s)</th><th>Bersuara</th><th>F0 rata-rata (Hz)</th><th>Median (Hz)</th><th>SD sampel (st)</th><th>P5–P95 (st)</th><th>Min–Maks (Hz)</th><th>Intensitas (dBFS)</th><th>Catatan &amp; peringatan</th></tr></thead><tbody id="tA"></tbody></table></div>
+ <h3>Rentang vokal</h3>
+ <div class="tw"><table><thead><tr><th>Terendah</th><th>Tertinggi</th><th>Rentang (st)</th><th>Rentang (oktaf)</th><th>Durasi (s)</th><th>Catatan</th></tr></thead><tbody id="tB"></tbody></table></div>
+ <h3>Jitter dan shimmer</h3>
+ <div class="tw"><table><thead><tr><th>Ukuran</th><th>Kalimat-bingkai</th><th>Nada bebas</th></tr></thead><tbody id="tC"></tbody></table></div>
+ <p class="hint" id="jNote"></p>
+ <h3>Selisih F0 antar tugas (semiton)</h3>
+ <div class="tw"><table><thead><tr><th>Perbandingan</th><th>Selisih (st)</th></tr></thead><tbody id="tD"></tbody></table></div>
+ <h3>Rekaman lokal (.wav untuk verifikasi Praat)</h3>
+ <p class="tip-box">Simpan berkas <strong>.wav</strong> (terutama <em>Vokal kalimat-bingkai</em> dan <em>Vokal nada bebas</em>) bila ingin mencocokkan hasil ke Praat. Rekaman hanya tersimpan sementara di perangkat ini sampai dihapus atau tab ditutup.</p>
+ <div class="tw"><table><thead><tr><th>Tugas</th><th>Durasi (s)</th><th>Sample rate</th><th>Clipping</th><th>Aksi</th></tr></thead><tbody id="tWav"></tbody></table></div>
+ <audio id="player" controls style="width:100%;margin-top:10px;display:none"></audio>
+
+ <div class="export-bar">
+  <div class="export-left">
+   <label>Format CSV<select id="csvFmt"><option value="std" selected>Standar (koma, desimal titik)</option><option value="id">Excel Indonesia (titik koma, desimal koma)</option></select></label>
+   <button id="dCsv" class="main" disabled>Unduh hasil (CSV)</button>
+   <button id="dTxt" disabled>Unduh ringkasan (.txt)</button>
+  </div>
+  <div class="export-right">
+   <button id="dDel" class="btn-danger" disabled aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+    <span id="dDelTxt">Hapus semua hasil</span>
+   </button>
+  </div>
+ </div>
+</section>
+
+<section class="panel">
+<details>
+<summary>Modalitas pengukuran dan sumbernya</summary>
+<div class="tw"><table><thead><tr><th>Tugas</th><th>Yang diukur</th><th style="text-align:left;white-space:normal">Dasar</th></tr></thead><tbody>
+<tr><td>Membaca teks</td><td>F0 bicara terhubung</td><td style="text-align:left;white-space:normal">Iwarsson et al. 2019 membandingkan F0 membaca dengan vokal panjang.</td></tr>
+<tr><td>Vokal + kalimat-bingkai</td><td>F0 vokal, jitter, shimmer</td><td style="text-align:left;white-space:normal">Iwarsson 2019 (kalimat-bingkai membuat F0 vokal lebih mewakili F0 bicara). Rumus jitter dan shimmer: manual Praat.</td></tr>
+<tr><td>Vokal nada bebas</td><td>F0 vokal, jitter, shimmer</td><td style="text-align:left;white-space:normal">Iwarsson 2019; manual Praat.</td></tr>
+<tr><td>Rentang nada</td><td>F0 terendah dan tertinggi</td><td style="text-align:left;white-space:normal">Bannan et al. 2024 dan Savage &amp; Ozaki 2024 (hubungan nada pria, wanita, dan anak; rentang vokal).</td></tr>
+<tr><td>Bernyanyi</td><td>F0 nyanyi dan selisihnya terhadap bicara</td><td style="text-align:left;white-space:normal">Savage &amp; Ozaki 2024 (nyanyi sekitar setengah oktaf di atas bicara, mengutip Ozaki 2022).</td></tr>
+</tbody></table></div>
+<p class="hint"><b>Cara mengukur (v1.3.0-alpha).</b> F0 dihitung dengan implementasi mandiri metode autokorelasi Praat (Boersma 1993) dengan <i>octave cost</i> mengacu ke <i>ceiling</i>, biaya transisi terskala terhadap langkah waktu aktual, dan estimasi puncak persentil ke-95 tahan lonjakan singkat. Pada tugas membaca, frame di bawah ½ median (12 semiton) diabaikan dan persentasenya dicatat. Pada vokal, F0 diambil dari jendela stabil 1–2 detik dengan batas SD sampel (peringatan &gt; 0,75 st, tidak diklaim stabil bila &gt; 2,00 st). Jitter dan shimmer dihitung pada segmen stabil hingga 3 detik (dengan cadangan bertingkat hingga ≥ 1,0 s; ditolak bila SD sampel terendah &gt; 2,00 st), menggunakan rasio pasangan siklus valid terpisah (T dan A), pengecualian amplitudo nol, deteksi alternasi genap-ganjil berbasis autokorelasi selisih (lag-1 dan lag-2), serta deteksi eksitasi ganda paruh siklus pada residu LPC (Levinson-Durbin). Intensitas dihitung dalam domain energi RMS sebagai dBFS sejati (bukan dB SPL terkalibrasi).</p>
+<p class="hint"><b>Perubahan v1.3.0-alpha.</b> Perbaikan prioritas sebelum uji suara klinis: (1) detektor diplofonia diganti dengan autokorelasi selisih T/A dan residu LPC (menghindari <i>false positive</i> pada vokal normal saat F1 adalah harmonik genap F0 serta <i>shimmer</i>/<i>jitter</i> acak), (2) batas kestabilan SD sampel pada jendela vokal dan segmen jitter/shimmer (peringatan &gt; 0,75 st, tolak &gt; 2,00 st), (3) penguncian Kode sesi per sesi dengan stempel waktu lokal (YYYY-MM-DD_HHMM) dan snapshot ID pada tiap tugas, (4) transisi dari pseudo-SPL (+90) ke dBFS sejati serta peringatan SNR ruangan, (5) sanitasi formula CSV dipisahkan dari tampilan TXT dan pencatatan <code>kualitas_siklus=tidak andal</code> bila analisis gagal.</p>
+<p class="hint"><b>Nilai dari jurnal sebagai konteks (bukan norma dan tidak dibandingkan otomatis).</b> Iwarsson 2019 (13 wanita): F0 membaca 215,8 Hz, vokal nada bebas 231,9 Hz, vokal kalimat-bingkai 209,0 Hz. Garnham 2026: 8 anak terpilih usia 8–9 tahun, F0 229–237 Hz pada satu kalimat. Savage &amp; Ozaki 2024: rata-rata F0 bicara pria 111–131 Hz dan nyanyi 153–161 Hz antar dataset.</p>
+<p class="hint"><b>Tidak termasuk.</b> CPP/CPPS (Sampaio 2021) tidak dihitung. Sampaio melaporkan intensitas memengaruhi CPP, sehingga bila CPP diukur di Praat intensitas antar rekaman perlu disamakan. Jarak formant (Garnham 2026) dan konvergensi F0 antar dua penutur (Aubanel dan Nguyen 2020) juga tidak diukur. Berkas "Connected Speech" tidak membahas pengukuran nada.</p>
+<p class="hint"><b>Status validasi v1.3.0-alpha.</b> Angka perbandingan terhadap Praat 6.1.38 yang tercatat pada rilis v1.0.0-beta <b>belum diulang</b> setelah perubahan algoritma pada v1.1.0-alpha dan v1.3.0-alpha (termasuk residu LPC dan batas kestabilan). Jalankan ulang uji regresi menggunakan <code>verify_ukur_suara.py</code> serta rekaman suara klinis asli terhadap Praat sebelum rilis publik.</p>
+<p class="hint"><b>Batas.</b> Alat ini berstatus penunjang pemeriksaan akustik, bukan alat diagnosis, dan tidak menggantikan evaluasi perseptual, CPP/CPPS, HNR, MPT, rasio S/Z, maupun pemeriksaan laring. Rekaman suara klinis asli dan berbagai perangkat tetap perlu diuji silang dengan mengekspor berkas .wav lokal ke Praat. Teks bacaan 100 kata dan kalimat-bingkai Indonesia adalah contoh yang belum divalidasi secara normatif. Berkas audio .wav hanya hidup di memori lokal sesi sampai dihapus atau tab ditutup.</p>
+<p class="hint"><b>Referensi.</b></p>
+<ul>
+<li>Iwarsson J., Nielsen R.H., Næs J. (2019). Mean fundamental frequency in connected speech and sustained vowel with and without a sentence-frame. Logopedics Phoniatrics Vocology.</li>
+<li>Bannan N., Dunbar R., Bamford J. (2024). The evolution of gender dimorphism in the human voice: the role of octave equivalence. Current Anthropology 65(3).</li>
+<li>Savage P.E., Ozaki Y. (2024). Globally, men and women do not sing and speak exactly one octave apart (komentar). Current Anthropology 65(3).</li>
+<li>Garnham A. et al. (2026). The influence of voice masculinity and femininity on adults' expectations of children's academic and occupational competence. Journal of Nonverbal Behavior 50:159–173.</li>
+<li>Sampaio M.C., Bohlender J.E., Brockmann-Bauser M. (2021). Fundamental frequency and intensity effects on cepstral measures in vowels from connected speech of speakers with voice disorders. Journal of Voice.</li>
+<li>Aubanel V., Nguyen N. (2020). Speaking to a common tune: between-speaker convergence in voice fundamental frequency in a joint speech production task. PLoS ONE 15(5):e0232209.</li>
+<li>Boersma P. (1993). Accurate short-term analysis of the fundamental frequency and the harmonics-to-noise ratio of a sampled sound. Proceedings of the Institute of Phonetic Sciences, University of Amsterdam 17:97–110.</li>
+<li>Boersma P., Weenink D. Praat manual: pitch analysis by raw autocorrelation; Voice 2. Jitter; Voice 3. Shimmer.</li>
+</ul>
+</details>
+<details style="margin-top:10px">
+<summary>Privasi dan batasan penggunaan</summary>
+<p class="hint"><b>Privasi.</b> Semua pemrosesan terjadi di perangkat ini. Aplikasi tidak mengirim audio atau data ke server mana pun. Rekaman audio .wav hanya disimpan sementara di memori sesi untuk pemutaran ulang atau unduhan lokal, dan langsung dihapus saat menekan "Hapus semua hasil" atau menutup tab. Gunakan kode sesi, bukan nama atau identitas. Untuk anak, minta persetujuan orang tua atau wali. Simpan dan hapus berkas unduhan sesuai kebijakan data pribadi institusi Anda.</p>
+<p class="hint"><b>Batasan.</b> Aplikasi ini hanya menampilkan angka pengukuran sebagai penunjang pemeriksaan akustik. Bukan alat diagnosis, tidak untuk menentukan terapi atau keputusan darurat, dan bukan pengganti pemeriksaan oleh tenaga kesehatan atau pengukuran dengan perangkat terstandar. Versi alpha.</p>
+<p class="hint" id="legal"></p>
+</details>
+</section>
+</main>
+
+<script>
+var APP={name:'Ukur Suara',version:'1.3.0-alpha',year:2026,author:'Ragil',license:'Semua hak dilindungi',contact:''/* isi email/tautan sebelum publikasi */};
+var PraatPitch=(function(){
+'use strict';
+var PRESETS={
+ raw:{floor:75,ceiling:600,silence:0.03,voicing:0.45,octaveCost:0.01,octaveJump:0.35,vuCost:0.14,maxCand:15,filter:null,ocRef:'ceiling',rmsGate:0.0008,peakFloor:0.005,step:0.01},
+ filt:{floor:50,ceiling:800,silence:0.09,voicing:0.50,octaveCost:0.055,octaveJump:0.35,vuCost:0.14,maxCand:15,filter:{att:0.03,top:800},ocRef:'ceiling',rmsGate:0.0008,peakFloor:0.005,step:0.01}
+};
+function nextPow2(n){var p=1;while(p<n)p<<=1;return p}
+function makeFFT(N){
+ var rev=new Uint32Array(N),cs=new Float64Array(N/2),sn=new Float64Array(N/2),lg=Math.round(Math.log(N)/Math.LN2),i,b;
+ for(i=0;i<N;i++){var r=0,x=i;for(b=0;b<lg;b++){r=(r<<1)|(x&1);x>>=1}rev[i]=r}
+ for(i=0;i<N/2;i++){cs[i]=Math.cos(2*Math.PI*i/N);sn[i]=Math.sin(2*Math.PI*i/N)}
+ return function(re,im,inv){
+  var n=N,j,k,t,size,half,step,a,c,wr,wi,tr,ti;
+  for(i=0;i<n;i++){j=rev[i];if(j>i){t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(size=2;size<=n;size<<=1){half=size>>1;step=n/size;
+   for(i=0;i<n;i+=size){for(j=0,k=0;j<half;j++,k+=step){
+    wr=cs[k];wi=inv?sn[k]:-sn[k];a=i+j;c=a+half;
+    tr=re[c]*wr-im[c]*wi;ti=re[c]*wi+im[c]*wr;
+    re[c]=re[a]-tr;im[c]=im[a]-ti;re[a]+=tr;im[a]+=ti}}}
+ };
+}
+function log2(x){return Math.log(x)/Math.LN2}
+function robustPeak(arr,p){
+ if(!arr.length)return 0;
+ var s=arr.slice().sort(function(a,b){return a-b});
+ if(s.length<5)return s[s.length-1];
+ var idx=Math.min(s.length-1,Math.max(0,Math.floor(p*(s.length-1))));
+ return s[idx];
+}
+
+function create(sr,opt){
+ var o={},k;for(k in PRESETS.raw)o[k]=PRESETS.raw[k];
+ if(opt&&opt.preset)for(k in PRESETS[opt.preset])o[k]=PRESETS[opt.preset][k];
+ if(opt)for(k in opt)if(k!=='preset')o[k]=opt[k];
+ var nwRaw=Math.floor(3/o.floor*sr),half=Math.floor(nwRaw/2)-1,nw=half*2;
+ var nfft=nextPow2(Math.floor(nwRaw*1.5)+1),fft=makeFFT(nfft);
+ var maxLag=Math.floor(nwRaw/3)+2,minLag=Math.max(2,Math.floor(sr/o.ceiling));
+ var subMinLag=Math.max(2,Math.floor(sr/Math.min(sr*0.4,o.ceiling*2.1)));
+ var rmsGate=o.rmsGate!=null?o.rmsGate:0.0008;
+ var peakFloor=o.peakFloor!=null?o.peakFloor:0.005;
+ var hann=new Float64Array(nw),i;
+ for(i=0;i<nw;i++)hann[i]=0.5-0.5*Math.cos(2*Math.PI*(i+1)/(nw+1));
+ var re=new Float64Array(nfft),im=new Float64Array(nfft),rw=new Float64Array(maxLag+2);
+ for(i=0;i<nfft;i++){re[i]=i<nw?hann[i]:0;im[i]=0}
+ fft(re,im,false);for(i=0;i<nfft;i++){re[i]=re[i]*re[i]+im[i]*im[i];im[i]=0}fft(re,im,true);
+ for(i=0;i<maxLag+2;i++)rw[i]=re[i]/re[0];
+ var att=null;
+ if(o.filter){att=new Float64Array(nfft);var la=Math.log(o.filter.att);
+  for(i=0;i<nfft;i++){var kk=i<=nfft/2?i:nfft-i,f=kk*sr/nfft;att[i]=Math.exp(la*Math.pow(f/o.filter.top,2))}}
+ var rr=new Float64Array(maxLag+2);
+
+ function analyze(x){
+  var m=0,pk=0,e=0,i,v;
+  for(i=0;i<nw;i++)m+=x[i];m/=nw;
+  for(i=0;i<nw;i++){v=x[i]-m;e+=v*v;if(Math.abs(v)>pk)pk=Math.abs(v);re[i]=v*hann[i];im[i]=0}
+  for(i=nw;i<nfft;i++){re[i]=0;im[i]=0}
+  var rms=Math.sqrt(e/nw);
+  if(!(rms>0))return{cands:[],peak:0,rms:0,aboveCeilPeak:null};
+  fft(re,im,false);
+  for(i=0;i<nfft;i++){var p2=re[i]*re[i]+im[i]*im[i];if(att)p2*=att[i]*att[i];re[i]=p2;im[i]=0}
+  fft(re,im,true);
+  var a0=re[0];
+  if(!(a0>0))return{cands:[],peak:pk,rms:rms,aboveCeilPeak:null};
+  for(i=0;i<maxLag+2;i++)rr[i]=(rw[i]>1e-12)?(re[i]/a0)/rw[i]:0;
+  var acPeak=null,acBest=0;
+  if(subMinLag<minLag){
+   for(i=subMinLag;i<minLag;i++){
+    if(rr[i]>o.voicing&&rr[i]>rr[i-1]&&rr[i]>=rr[i+1]){
+     var ay0=rr[i-1],ay1=rr[i],ay2=rr[i+1],ad=ay0-2*ay1+ay2,ash=ad!==0?0.5*(ay0-ay2)/ad:0;
+     if(ash>1||ash<-1)ash=0;
+     var apv=ad!==0?ay1-(ay2-ay0)*(ay2-ay0)/(8*ad):ay1;if(apv>1)apv=1/apv;
+     if(apv>acBest){acBest=apv;acPeak={f:sr/(i+ash),r:apv}}
+    }
+   }
+  }
+  var c=[];
+  for(i=minLag;i<maxLag;i++){
+   if(rr[i]>0.5*o.voicing&&rr[i]>rr[i-1]&&rr[i]>=rr[i+1]){
+    var y0=rr[i-1],y1=rr[i],y2=rr[i+1],d=y0-2*y1+y2,sh=d!==0?0.5*(y0-y2)/d:0;
+    if(sh>1||sh<-1)sh=0;
+    var pv=d!==0?y1-(y2-y0)*(y2-y0)/(8*d):y1;if(pv>1)pv=1/pv;
+    var F=sr/(i+sh);
+    if(F<o.ceiling*1.0001&&F>0)c.push({f:F,r:pv});
+   }
+  }
+  c.sort(function(a,b){return b.r-a.r});
+  if(c.length>o.maxCand-1)c.length=o.maxCand-1;
+  return{cands:c,peak:pk,rms:rms,aboveCeilPeak:acPeak};
+ }
+ function build(a,gp){
+  var f=[0],s=[0],r=[0],i,us=o.silence>0?2-(a.peak/gp)/(o.silence/(1+o.voicing)):0;
+  s[0]=o.voicing+(us>0?us:0);
+  var ref=(o.ocRef==='floor')?o.floor:o.ceiling;
+  for(i=0;i<a.cands.length;i++){var c=a.cands[i];f.push(c.f);r.push(c.r);s.push(c.r-o.octaveCost*log2(ref/c.f))}
+  return{f:f,s:s,r:r,aboveCeilPeak:a.aboveCeilPeak};
+ }
+ function trans(a,b,dt){
+  if(a===0&&b===0)return 0;
+  var effDt=(dt&&dt>0)?dt:(o.step||0.01);
+  var sc=Math.min(2,Math.max(0.25,0.01/effDt));
+  if(a===0||b===0)return o.vuCost*sc;
+  return o.octaveJump*sc*Math.abs(log2(a/b));
+ }
+ function path(fr,step){
+  var n=fr.length,delta=[],psi=[],t,j,i;
+  if(!n)return[];
+  delta[0]=fr[0].s.slice();psi[0]=[];
+  for(t=1;t<n;t++){
+   var cur=fr[t],prv=fr[t-1];delta[t]=[];psi[t]=[];
+   var fdt=(cur.t!=null&&prv.t!=null&&cur.t>prv.t)?(cur.t-prv.t):step;
+   for(j=0;j<cur.f.length;j++){
+    var best=-1e9,bi=0;
+    for(i=0;i<prv.f.length;i++){var v=delta[t-1][i]-trans(prv.f[i],cur.f[j],fdt);if(v>best){best=v;bi=i}}
+    delta[t][j]=best+cur.s[j];psi[t][j]=bi;
+   }
+  }
+  var bj=0,bv=-1e9;for(j=0;j<delta[n-1].length;j++)if(delta[n-1][j]>bv){bv=delta[n-1][j];bj=j}
+  var p=new Array(n);p[n-1]=bj;for(t=n-1;t>0;t--)p[t-1]=psi[t][p[t]];
+  return p;
+ }
+ function frameResult(fr,idx){
+  var f=fr.f[idx],r=fr.r[idx],aboveCeil=false;
+  if(f>0&&fr.aboveCeilPeak){
+   var ap=fr.aboveCeilPeak,octDiff=Math.abs(log2(ap.f/f)-1);
+   if((ap.r>=r*0.92&&octDiff<=0.125)||ap.r>r*1.05)aboveCeil=true;
+  }
+  return{
+   t:fr.t,f:f,r:r,rms:fr.rms,peak:fr.peak,
+   nearFloor:f>0&&f<=o.floor*1.10,
+   nearCeil:f>0&&f>=o.ceiling*0.90,
+   aboveCeil:aboveCeil
+  };
+ }
+
+ var T={nw:nw,opt:o,half:half,sr:sr};
+ T.offline=function(x,step,t1,nFrames){
+  var dx=1/sr,fr=[],raw=[],peaks=[],k,j;
+  for(k=0;k<nFrames;k++){
+   var t=t1+k*step,start=Math.floor(t/dx-0.5)+1-half,w=new Float64Array(nw);
+   for(j=0;j<nw;j++){var ix=start+j;w[j]=(ix>=0&&ix<x.length)?x[ix]:0}
+   var a=analyze(w);raw.push(a);peaks.push(a.peak);
+  }
+  var gp=Math.max(robustPeak(peaks,0.95),peakFloor);
+  for(k=0;k<nFrames;k++){
+   var frk=(raw[k].rms<rmsGate)?{f:[0],s:[1],r:[0],aboveCeilPeak:null}:build(raw[k],gp);
+   frk.t=t1+k*step;frk.rms=raw[k].rms;frk.peak=raw[k].peak;
+   fr.push(frk);
+  }
+  var p=path(fr,step),F=[],R=[],FL=[];
+  for(k=0;k<nFrames;k++){
+   var q=frameResult(fr[k],p[k]);
+   F.push(q.f);R.push(q.r);FL.push({nearFloor:q.nearFloor,nearCeil:q.nearCeil,aboveCeil:q.aboveCeil});
+  }
+  return{f:F,r:R,flags:FL};
+ };
+ var frames=[],ring=[],pending=0,D=o.lookahead!=null?o.lookahead:6,B=o.back||20;
+ T.reset=function(){frames=[];ring=[];pending=0};
+ T.push=function(win,t){
+  var a=analyze(win);
+  ring.push(a.peak);if(ring.length>250)ring.shift();
+  var gp=Math.max(robustPeak(ring,0.95),peakFloor);
+  var fr=(a.rms<rmsGate)?{f:[0],s:[1],r:[0],aboveCeilPeak:null}:build(a,gp);
+  fr.t=t;fr.rms=a.rms;fr.peak=a.peak;
+  frames.push(fr);if(frames.length>D+B+1)frames.shift();
+  pending=Math.min(frames.length,pending+1);
+  if(pending<=D||frames.length<=D)return null;
+  var p=path(frames,o.step||0.02),idx=frames.length-1-D;
+  pending=D;
+  return frameResult(frames[idx],p[idx]);
+ };
+ T.flush=function(){
+  if(!frames.length||pending<=0)return[];
+  var p=path(frames,o.step||0.02),start=Math.max(0,frames.length-pending),out=[],k;
+  for(k=start;k<frames.length;k++)out.push(frameResult(frames[k],p[k]));
+  pending=0;
+  return out;
+ };
+ return T;
+}
+return{create:create,PRESETS:PRESETS};
+})();
+
+var JitterShimmer=(function(){
+'use strict';
+var MAX_SD_WARN=0.75,MAX_SD_HARD=2.0;
+function mean(a){var s=0,i;for(i=0;i<a.length;i++)s+=a[i];return a.length?s/a.length:NaN}
+function measures(T,A,o){
+ var n=Math.min(T.length,A.length),i,okT=[],okA=[],minPairs=o.minPairs||5;
+ for(i=0;i<n;i++){
+  var tv=isFinite(T[i])&&T[i]>=o.pFloor&&T[i]<=o.pCeil;
+  okT.push(tv);
+  okA.push(tv&&isFinite(A[i])&&A[i]>0);
+ }
+ function pairT(k){return okT[k]&&okT[k+1]&&Math.max(T[k],T[k+1])/Math.min(T[k],T[k+1])<=o.maxT}
+ function pairA(k){return okA[k]&&okA[k+1]&&Math.max(A[k],A[k+1])/Math.min(A[k],A[k+1])<=o.maxA}
+ var vT=[],vA=[];
+ for(i=0;i<n;i++){if(okT[i])vT.push(T[i]);if(okA[i])vA.push(A[i])}
+ var nPairs=Math.max(0,n-1),nPairT=0,nPairA=0;
+ for(i=0;i<nPairs;i++){if(pairT(i))nPairT++;if(pairA(i))nPairA++}
+ var Tm=mean(vT),Am=mean(vA);
+ var validPctT=nPairs?Math.round(100*nPairT/nPairs):0;
+ var validPctA=nPairs?Math.round(100*nPairA/nPairs):0;
+ var r={
+  Tm:Tm,Am:Am,nPer:n,nPairs:nPairs,nOkT:vT.length,nOkA:vA.length,
+  nPairT:nPairT,nPairA:nPairA,nOk:Math.min(nPairT,nPairA),
+  validPctT:validPctT,validPctA:validPctA,validPct:Math.min(validPctT,validPctA)
+ };
+ function sumPairs(fn,pairFn){var s=0,c=0,k;for(k=0;k<nPairs;k++)if(pairFn(k)){s+=fn(k);c++}return c>=minPairs?s/c:NaN}
+ function nq(X,okArr,pairFn,N,den){
+  var h=(N-1)/2,s=0,c=0,k,m,good,avg;
+  for(k=h;k<n-h;k++){good=true;avg=0;
+   for(m=-h;m<=h;m++){if(!okArr[k+m]){good=false;break}avg+=X[k+m]}
+   if(!good)continue;
+   for(m=-h;m<h;m++)if(!pairFn(k+m)){good=false;break}
+   if(!good)continue;
+   s+=Math.abs(X[k]-avg/N);c++}
+  return(c>=3&&isFinite(den)&&den>0)?s/c/den*100:NaN;
+ }
+ r.jitAbs=sumPairs(function(k){return Math.abs(T[k]-T[k+1])},pairT);
+ r.jitLocal=(isFinite(r.jitAbs)&&isFinite(Tm)&&Tm>0)?r.jitAbs/Tm*100:NaN;
+ r.rap=nq(T,okT,pairT,3,Tm);r.ppq5=nq(T,okT,pairT,5,Tm);r.ddp=isFinite(r.rap)?3*r.rap:NaN;
+ var sLoc=sumPairs(function(k){return Math.abs(A[k]-A[k+1])},pairA);
+ r.shimLocal=(isFinite(sLoc)&&isFinite(Am)&&Am>0)?sLoc/Am*100:NaN;
+ r.shimDb=sumPairs(function(k){return Math.abs(20*Math.log(A[k+1]/A[k])/Math.LN10)},pairA);
+ r.apq3=nq(A,okA,pairA,3,Am);r.apq5=nq(A,okA,pairA,5,Am);r.apq11=nq(A,okA,pairA,11,Am);r.dda=isFinite(r.apq3)?3*r.apq3:NaN;
+ return r;
+}
+
+function checkAlternation(vals,minAlt,label){
+ var clean=[],i;
+ for(i=0;i<vals.length;i++)if(isFinite(vals[i])&&vals[i]>0)clean.push(vals[i]);
+ var m=clean.length;
+ if(m<10)return null;
+ var mu=mean(clean);
+ if(!(mu>0))return null;
+ var d=[],dm=0,absSum=0;
+ for(i=0;i<m-1;i++){var dv=clean[i+1]-clean[i];d.push(dv);dm+=dv;absSum+=Math.abs(dv)}
+ dm/=d.length;
+ var varD=0,flips=0,pairs=d.length-1;
+ for(i=0;i<d.length;i++){
+  var df=d[i]-dm;varD+=df*df;
+  if(i>0&&d[i]*d[i-1]<0)flips++;
+ }
+ if(!(varD>1e-24)||pairs<2)return null;
+ var c1=0,c2=0;
+ for(i=0;i<d.length-1;i++)c1+=(d[i]-dm)*(d[i+1]-dm);
+ c1/=varD;
+ for(i=0;i<d.length-2;i++)c2+=(d[i]-dm)*(d[i+2]-dm);
+ c2/=varD;
+ var flipRatio=flips/pairs,alt=absSum/(d.length*mu);
+ if(flipRatio>=0.82&&c1<=-0.68&&c2>=0.45&&alt>=minAlt){
+  return{detected:true,reason:'alternasi '+label+' genap-ganjil ('+Math.round(alt*100)+'%)'};
+ }
+ return null;
+}
+
+function lpcResidual(sig,sr){
+ var n=sig.length,step=Math.max(1,Math.floor(sr/12000)),yd,srd,i,j;
+ if(step>1){
+  var nd=Math.floor(n/step);
+  if(nd<80)return{res:new Float64Array(0),srd:sr/step,order:0};
+  yd=new Float64Array(nd);
+  for(i=0;i<nd;i++){
+   var acc0=0,base=i*step;
+   for(j=0;j<step;j++)acc0+=sig[base+j];
+   yd[i]=acc0/step;
+  }
+  srd=sr/step;
+ }else{
+  if(n<80)return{res:new Float64Array(0),srd:sr,order:0};
+  yd=sig;srd=sr;
+ }
+ var len=yd.length,x=new Float64Array(len);
+ x[0]=yd[0];
+ for(i=1;i<len;i++)x[i]=yd[i]-0.95*yd[i-1];
+ var order=Math.min(16,Math.max(8,Math.round(srd/1000)+2));
+ var segLen=Math.min(len,4000),segStart=Math.floor((len-segLen)/2);
+ var sw=new Float64Array(segLen);
+ for(i=0;i<segLen;i++){
+  var hw=0.5-0.5*Math.cos(2*Math.PI*(i+1)/(segLen+1));
+  sw[i]=x[segStart+i]*hw;
+ }
+ var r=new Float64Array(order+1),k;
+ for(k=0;k<=order;k++){
+  var rs=0;
+  for(i=0;i<segLen-k;i++)rs+=sw[i]*sw[i+k];
+  r[k]=rs;
+ }
+ if(!(r[0]>1e-18))return{res:new Float64Array(0),srd:srd,order:order};
+ r[0]*=1.0001;
+ var a=new Float64Array(order+1),aNew=new Float64Array(order+1),e=r[0];
+ a[0]=1;
+ for(i=1;i<=order;i++){
+  var ac0=r[i];
+  for(j=1;j<i;j++)ac0+=a[j]*r[i-j];
+  var kk=-ac0/(e+1e-30);
+  if(kk>0.999)kk=0.999;else if(kk<-0.999)kk=-0.999;
+  aNew[0]=1;aNew[i]=kk;
+  for(j=1;j<i;j++)aNew[j]=a[j]+kk*a[i-j];
+  for(j=0;j<=i;j++)a[j]=aNew[j];
+  e*=(1-kk*kk);
+  if(!(e>1e-18))break;
+ }
+ var res=new Float64Array(len);
+ for(i=order;i<len;i++){
+  var sm=x[i];
+  for(j=1;j<=order;j++)sm+=a[j]*x[i-j];
+  res[i]=sm;
+ }
+ return{res:res,srd:srd,order:order};
+}
+
+function detectDiplophonia(y,sr,P,T,A){
+ var rA=checkAlternation(A,0.15,'amplitudo');
+ if(rA)return rA;
+ var rT=checkAlternation(T,0.06,'periode');
+ if(rT)return rT;
+ if(P.length<10)return{detected:false,reason:''};
+ var sa=Math.max(0,Math.floor(P[0]*sr)-Math.floor(0.02*sr));
+ var sb=Math.min(y.length,Math.ceil(P[P.length-1]*sr)+Math.floor(0.02*sr));
+ var lp=lpcResidual(y.subarray(sa,sb),sr),res=lp.res,srd=lp.srd,ord=lp.order;
+ if(res.length<80)return{detected:false,reason:''};
+ var checked=0,hit=0,i,d;
+ for(i=0;i<Math.min(P.length-1,60);i++){
+  var p0=Math.round((P[i]-sa/sr)*srd),p1=Math.round((P[i+1]-sa/sr)*srd),ln=p1-p0;
+  if(ln<14)continue;
+  var sh0=Math.round(0.15*ln),s0=p0-sh0,e0=p1-sh0;
+  if(s0<ord||e0>=res.length)continue;
+  var Lw=e0-s0,iMax=0,pkMain=0;
+  for(d=0;d<Lw;d++){var av=Math.abs(res[s0+d]);if(av>pkMain){pkMain=av;iMax=d}}
+  if(!(pkMain>1e-10))continue;
+  var hLo=Math.floor(0.35*Lw),hHi=Math.ceil(0.65*Lw);
+  var q1Lo=Math.floor(0.15*Lw),q1Hi=Math.ceil(0.30*Lw);
+  var q2Lo=Math.floor(0.70*Lw),q2Hi=Math.ceil(0.85*Lw);
+  var pkH=0,pkBg=1e-12,val;
+  for(d=hLo;d<=hHi;d++){val=Math.abs(res[s0+((iMax+d)%Lw)]);if(val>pkH)pkH=val}
+  for(d=q1Lo;d<=q1Hi;d++){val=Math.abs(res[s0+((iMax+d)%Lw)]);if(val>pkBg)pkBg=val}
+  for(d=q2Lo;d<=q2Hi;d++){val=Math.abs(res[s0+((iMax+d)%Lw)]);if(val>pkBg)pkBg=val}
+  checked++;
+  if(pkH/pkMain>=0.20&&pkH/pkBg>=2.2)hit++;
+ }
+ if(checked>=8&&hit/checked>=0.70){
+  return{detected:true,reason:'eksitasi ganda paruh siklus pada residu LPC (indikasi diplofonia/subharmonik)'};
+ }
+ return{detected:false,reason:''};
+}
+
+function findStableWindow(F,step,maxDur){
+ var nF=F.length,tiers=[maxDur,2.5,2.0,1.5,1.0],ti,i,j,bestOverall=1e9,anyFound=false;
+ for(ti=0;ti<tiers.length;ti++){
+  var d=tiers[ti];
+  if(ti>0&&d>=maxDur)continue;
+  var L=Math.round(d/step);
+  if(L>nF)continue;
+  var best=1e9,bi=-1,w,vc,m,q;
+  for(i=0;i+L<=nF;i+=2){
+   w=[];vc=0;
+   for(j=i;j<i+L;j++)if(F[j]>0){w.push(12*Math.log(F[j]/440)/Math.LN2);vc++}
+   if(vc<0.95*L||w.length<2)continue;
+   m=mean(w);q=0;for(j=0;j<w.length;j++)q+=(w[j]-m)*(w[j]-m);q=Math.sqrt(q/(w.length-1));
+   if(q<best){best=q;bi=i}
+  }
+  if(bi>=0){
+   anyFound=true;
+   if(best<bestOverall)bestOverall=best;
+   if(best<=MAX_SD_HARD)return{bi:bi,L:L,tierDur:L*step,fallback:ti>0,sdSt:best,unstable:false};
+  }
+ }
+ if(anyFound)return{bi:-1,L:0,tierDur:0,fallback:false,sdSt:bestOverall,unstable:true};
+ return null;
+}
+
+function analyze(x,sr,o){
+ o=o||{};
+ var floor=o.floor||75,ceil=o.ceiling||600,maxDur=o.maxDur||3,ampDef=o.ampDef||'center',n=x.length,i,j;
+ if(!n)return{ok:false,reason:'Tidak ada sampel audio yang tertangkap.'};
+ var mu=0;for(i=0;i<n;i++)mu+=x[i];mu/=n;
+ var y=new Float64Array(n);for(i=0;i<n;i++)y[i]=x[i]-mu;
+ var trk=PraatPitch.create(sr,{
+  preset:'raw',floor:floor,ceiling:ceil,
+  voicing:o.voicing!=null?o.voicing:0.45,
+  rmsGate:o.rmsGate!=null?o.rmsGate:0.0008,
+  step:0.01
+ });
+ var step=0.01,hw=trk.nw/2/sr,t1=hw+0.001,nF=Math.floor((n/sr-t1-hw)/step);
+ if(nF<100)return{ok:false,reason:'Rekaman terlalu pendek (minimal 1,0 detik bersuara; durasi analisis '+(Math.max(0,nF)*step).toFixed(2)+' s).'};
+ var pRes=trk.offline(y,step,t1,nF),F=pRes.f,FL=pRes.flags||[];
+ var voicedCnt=0;for(i=0;i<nF;i++)if(F[i]>0)voicedCnt++;
+ if(voicedCnt*step<1.0)return{ok:false,reason:'Durasi bersuara kurang dari 1,0 detik ('+(voicedCnt*step).toFixed(2)+' s terdeteksi). Rekam vokal lebih panjang.'};
+ var seg=findStableWindow(F,step,maxDur);
+ if(!seg)return{ok:false,reason:'Tidak ada segmen bersuara ≥ 1,0 s dengan ≥ 95% frame bersuara. Suara mungkin terlalu aperiodik atau terlalu banyak jeda.'};
+ if(seg.unstable)return{ok:false,reason:'Tidak ditemukan segmen vokal stabil (SD F0 terendah '+seg.sdSt.toFixed(2).replace('.',',')+' st > 2,00 st). Pastikan pasien menahan nada datar dan ulangi.'};
+ var bi=seg.bi,L=seg.L,fw=[],acHits=0;
+ for(j=bi;j<bi+L;j++){if(F[j]>0)fw.push(F[j]);if(FL[j]&&FL[j].aboveCeil)acHits++}
+ fw.sort(function(a,b){return a-b});
+ var f0=fw[fw.length>>1],T0=1/f0,ta=t1+bi*step,tb=t1+(bi+L-1)*step,sa=Math.round(ta*sr),sb=Math.round(tb*sr);
+ function localT(t){var k=Math.round((t-t1)/step);k=Math.min(Math.max(k,0),nF-1);return F[k]>0?1/F[k]:T0}
+ var mx=0,mn=0;for(i=sa;i<=sb;i++){if(y[i]>mx)mx=y[i];if(y[i]<mn)mn=y[i]}
+ if(-mn>mx)for(i=0;i<n;i++)y[i]=-y[i];
+ var s0=sa,e0=Math.min(sb,sa+Math.round(1.5*T0*sr));
+ for(i=sa;i<=e0;i++)if(y[i]>y[s0])s0=i;
+ var P=[],NC=[],ci=s0;
+ function refine(k){if(k<=0||k>=y.length-1)return k;var d=y[k-1]-2*y[k]+y[k+1],sh=d!==0?0.5*(y[k-1]-y[k+1])/d:0;return k+(sh>1||sh<-1?0:sh)}
+ P.push(refine(ci)/sr);
+ while(true){
+  var Tloc=localT(ci/sr),Ts=Tloc*sr,half=Math.round(0.5*Ts),lo=ci+Math.round(0.75*Ts),hi=ci+Math.round(1.25*Ts);
+  if(hi+half>=sb||ci-half<1)break;
+  var bs=-1e9,bk=-1,bn=0,k,u,sxy,sxx,syy;
+  for(k=lo;k<=hi;k++){
+   if(!(y[k]>y[k-1]&&y[k]>=y[k+1]))continue;
+   sxy=0;sxx=0;syy=0;
+   for(u=-half;u<=half;u++){var a=y[ci+u],b=y[k+u];sxy+=a*b;sxx+=a*a;syy+=b*b}
+   var ncc=sxy/Math.sqrt(sxx*syy+1e-30);
+   var sc=ncc-0.3*Math.abs(k-ci-Ts)/Ts;
+   if(sc>bs){bs=sc;bk=k;bn=ncc}
+  }
+  if(bk<0)break;
+  P.push(refine(bk)/sr);NC.push(bn);ci=bk;
+ }
+ if(P.length<12)return{ok:false,reason:'Siklus yang terdeteksi terlalu sedikit.'};
+ var T=[],A=[];
+ for(i=0;i<P.length-1;i++){
+  T.push(P[i+1]-P[i]);
+  var a0,a1;
+  if(ampDef==='center'){var h=0.5*(P[i+1]-P[i]);a0=Math.max(0,Math.round((P[i]-h)*sr));a1=Math.min(n-1,Math.round((P[i]+h)*sr))}
+  else{a0=Math.max(0,Math.round(P[i]*sr));a1=Math.min(n-1,Math.round(P[i+1]*sr))}
+  var hiV=-1e9,loV=1e9;for(j=a0;j<=a1;j++){if(y[j]>hiV)hiV=y[j];if(y[j]<loV)loV=y[j]}
+  A.push(hiV-loV);
+ }
+ var pFloor=o.pFloor||Math.min(0.0001,0.7/ceil);
+ var pCeil=o.pCeil||Math.max(0.02,1.35/floor);
+ var r=measures(T,A,{pFloor:pFloor,pCeil:pCeil,maxT:o.maxT||1.3,maxA:o.maxA||1.6,minPairs:5});
+ var dip=detectDiplophonia(y,sr,P,T,A);
+ r.ok=true;r.ncc=mean(NC);r.f0=f0;r.pulses=P;r.tStart=P[0];r.tEnd=P[P.length-1];r.sr=sr;
+ r.segTargetDur=seg.tierDur;r.usedFallbackSeg=seg.fallback;r.segSdSt=seg.sdSt;
+ r.diplophonia=dip.detected;r.dipReason=dip.reason;
+ r.aboveCeilWarn=acHits>=2;
+ r.warnings=[];
+ if(r.usedFallbackSeg)r.warnings.push('Segmen stabil dipendekkan ke '+seg.tierDur.toFixed(1).replace('.',',')+' s (adanya jeda atau ketidakstabilan pada rekaman).');
+ if(r.segSdSt>MAX_SD_WARN)r.warnings.push('Variabilitas F0 segmen cukup tinggi (SD '+r.segSdSt.toFixed(2).replace('.',',')+' st) — nilai perturbasi perlu hati-hati.');
+ if(r.diplophonia)r.warnings.push('Terdeteksi '+r.dipReason+' — nilai jitter/shimmer tidak andal.');
+ if(r.aboveCeilWarn)r.warnings.push('Terdapat indikasi frekuensi di atas pitch ceiling pada analisis luring.');
+ if(r.validPctT<80||r.validPctA<80)r.warnings.push('Proporsi pasangan siklus valid rendah (T '+r.validPctT+'%, A '+r.validPctA+'%).');
+ return r;
+}
+return{analyze:analyze,measures:measures,MAX_SD_WARN:MAX_SD_WARN,MAX_SD_HARD:MAX_SD_HARD};
+})();
+
+(function(){
+'use strict';
+function $(i){return document.getElementById(i)}
+var DT=0.02,WIN=12,NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+var TASKS={
+ read:{
+  num:'1',
+  n:'1. Membaca teks',
+  max:120,
+  raw:true,
+  stimLabel:'Teks bacaan stimulus · 100 kata',
+  stimKind:'passage',
+  adjustable:true,
+  stim:"Pada hari Minggu pagi, Dina dan keluarganya pergi ke taman kota yang berada tidak jauh dari rumah mereka. Udara pagi itu terasa sejuk dan langit tampak cerah. Mereka berjalan santai menyusuri jalur taman sambil melihat pepohonan hijau dan bunga yang bermekaran. Di dekat kolam kecil, beberapa anak sedang memberi makan ikan dengan tenang. Setelah berjalan cukup jauh, mereka duduk beristirahat di bangku kayu di bawah pohon rindang. Dina membuka bekal roti dan air minum hangat yang dibawa dari rumah. Menjelang siang, awan mulai datang sehingga mereka merapikan barang lalu berjalan pulang dengan langkah ringan sambil berbincang mengenai kegiatan minggu depan.",
+  steps:[
+   'Minta pasien membaca teks di dalam kotak dengan suara dan kecepatan biasa.',
+   'Tekan Mulai rekam sesaat sebelum mulai membaca.',
+   'Ideal durasi membaca sekitar 30–60 detik (Iwarsson 2019).',
+   'Tekan Selesai setelah kata terakhir selesai diucapkan.'
+  ],
+  note:'Teks contoh 100 kata ini belum divalidasi secara normatif; ganti dengan teks baku bila tersedia.'
+ },
+ frame:{
+  num:'2',
+  n:'2. Vokal /a/ dengan kalimat-bingkai',
+  max:25,
+  raw:true,
+  stimLabel:'Kalimat-bingkai stimulus',
+  stimKind:'sentence',
+  stim:'Ibu menulis nama lama di papan.',
+  stimHtml:'Ibu menulis nama <mark class="stim-mark">l<strong>a</strong>ma</mark> di papan.',
+  steps:[
+   'Minta pasien mengucapkan kalimat di dalam kotak tiga kali dengan nada bicara biasa.',
+   'Pada pengulangan ketiga, panjangkan vokal /a/ pertama pada kata “lama” selama 3–5 detik.',
+   'Tekan Selesai setelah bunyi vokal berakhir.'
+  ],
+  note:'Adaptasi kalimat-bingkai Indonesia (Iwarsson 2019) — belum divalidasi secara normatif.'
+ },
+ iso:{
+  num:'3',
+  n:'3. Vokal /a/ nada bebas',
+  max:10,
+  raw:true,
+  stimLabel:'Vokal target',
+  stimKind:'cue',
+  stim:'“aaa” (/a/)',
+  stimSub:'Nada nyaman pilihan sendiri · tahan 3–5 detik',
+  steps:[
+   'Minta pasien memanjangkan bunyi “aaa” pada nada pilihannya sendiri, tanpa kalimat-bingkai.',
+   'Jangan mencontohkan nada agar pasien tidak meniru (Iwarsson 2019).',
+   'Jaga suara tetap stabil selama 3–5 detik, lalu tekan Selesai.'
+  ],
+  note:''
+ },
+ range:{
+  num:'4',
+  n:'4. Rentang nada',
+  max:40,
+  raw:true,
+  stimLabel:'Arah luncuran suara',
+  stimKind:'cue',
+  stim:'“aaa” atau “iii”',
+  stimSub:'Terendah nyaman  ⟶  Tertinggi nyaman  ⟶  Kembali turun',
+  steps:[
+   'Minta pasien memulai dari nada paling rendah yang masih terasa nyaman.',
+   'Luncurkan suara perlahan ke nada tertinggi yang nyaman, lalu turunkan kembali.',
+   'Tekan Selesai. Nilai ekstrem sesaat disaring otomatis oleh aplikasi.'
+  ],
+  note:''
+ },
+ song:{
+  num:'5',
+  n:'5. Bernyanyi',
+  max:40,
+  raw:true,
+  stimLabel:'Contoh lagu akrab (tanpa iringan)',
+  stimKind:'song',
+  stim:'“Selamat Ulang Tahun”',
+  stimSub:'Atau lagu singkat lain yang mudah diingat pasien (10–20 detik)',
+  steps:[
+   'Minta pasien menyanyikan sebagian lagu yang dikenal tanpa iringan musik.',
+   'Rekam sekitar 10–20 detik, lalu tekan Selesai.',
+   'Dipakai untuk membandingkan F0 bernyanyi dan bicara (Savage & Ozaki 2024).'
+  ],
+  note:''
+ }
+};
+var ORDER=['read','frame','iso','range','song'];
+
+var ac,stream,srcNode,capNode,zgNode,trk,running=false,micBusy=false,flushing=false;
+var wl=null,hist=[],dirty=false,rafId=0;
+var capMode='',trackCfg={},sessionNoiseDb=NaN,activeRmsGate=0.0008;
+var ringSize=16384,ringBuf=new Float32Array(16384),ringPos=0,totalSamples=0,hopSamples=960,hopAcc=0;
+var REC={on:false,k:'',startSample:0,f:[],d:[],ts:[],flags:[],ch:[],n:0,clipCount:0,peakMax:0,cfg:null,warnings:[]};
+var PRE={on:false,ch:[],n:0,target:0};
+var RES={},JSR={},WAV={},delArm=0,delTimer=null,activeAudioUrl=null;
+var sessionSid='',sessionStamp='',sessionLocked=false;
+
+var WORKLET_CODE=[
+ 'class CaptureProc extends AudioWorkletProcessor{',
+ ' constructor(){super();this.b=new Float32Array(512);this.o=0;}',
+ ' process(inputs){',
+ '  var inp=inputs[0];if(!inp||!inp[0]||!inp[0].length)return true;',
+ '  var ch=inp[0],i=0;',
+ '  while(i<ch.length){',
+ '   var n=Math.min(ch.length-i,this.b.length-this.o);',
+ '   this.b.set(ch.subarray(i,i+n),this.o);this.o+=n;i+=n;',
+ '   if(this.o>=this.b.length){this.port.postMessage(this.b,[this.b.buffer]);this.b=new Float32Array(512);this.o=0;}',
+ '  }',
+ '  return true;',
+ ' }',
+ '}',
+ 'registerProcessor("ukur-capture",CaptureProc);'
+].join('\n');
+
+/* ---------- fungsi bantu & statistik ---------- */
+function nn(f){var n=Math.round(12*Math.log(f/440)/Math.LN2+69);return NOTES[((n%12)+12)%12]+(Math.floor(n/12)-1)}
+function st(a,b){return 12*Math.log(a/b)/Math.LN2}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function msg(t,e){var m=$('msg');m.textContent=t;m.className=e?'err':''}
+function diag(t,isWarn){var el=$('diag');el.textContent=t||'';el.className=isWarn?'diag warn':'diag'}
+function pad2(n){return n<10?'0'+n:String(n)}
+function cleanSid(v){return String(v==null?'':v).replace(/[",;\r\n\t]/g,' ').replace(/\s+/g,' ').trim()}
+function csvSafeStr(v){var s=String(v).replace(/[\r\n\t]/g,' ');return /^[=+\-@]/.test(s)?"'"+s:s}
+function makeLocalStamp(code){
+ var d=new Date(),tok=cleanSid(code).replace(/[^\w\-]/g,'')||'sesi';
+ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'_'+pad2(d.getHours())+pad2(d.getMinutes())+'_'+tok;
+}
+function hasAnyResults(){return !!(Object.keys(RES).length||Object.keys(JSR).length||Object.keys(WAV).length)}
+function activeSid(){return sessionLocked?sessionSid:cleanSid($('sid').value)}
+function updateSidUi(){
+ var inp=$('sid'),note=$('sidNote'),busy=REC.on||PRE.on||hasAnyResults()||sessionLocked;
+ inp.disabled=busy;
+ if(sessionLocked&&sessionSid&&inp.value!==sessionSid)inp.value=sessionSid;
+ if(sessionLocked){
+  note.textContent='Kode sesi terkunci: '+sessionSid+'. Tekan "Hapus semua hasil" untuk membuka kunci dan ganti pasien.';
+  note.className='sid-note locked';
+ }else if(PRE.on){
+  note.textContent='Kode sesi dikunci sementara selama uji sunyi.';
+  note.className='sid-note';
+ }else{
+  note.textContent='Isi Kode sesi sebelum mulai merekam; kode terkunci otomatis setelah rekaman pertama agar data antar pasien tidak tertukar.';
+  note.className='sid-note';
+ }
+}
+function now(){return new Date().toLocaleString('id-ID')}
+function f1(v,d){return isFinite(v)?v.toFixed(d):'–'}
+function mean(a){var s=0,i;for(i=0;i<a.length;i++)s+=a[i];return a.length?s/a.length:NaN}
+function mdn(a){if(!a.length)return NaN;var v=a.slice().sort(function(x,y){return x-y}),n=v.length;return n%2?v[n>>1]:(v[n/2-1]+v[n/2])/2}
+function pct(a,p){
+ if(!a.length)return NaN;
+ var v=a.slice().sort(function(x,y){return x-y});
+ if(v.length===1)return v[0];
+ var pos=p*(v.length-1),lo=Math.floor(pos),hi=Math.ceil(pos);
+ return lo===hi?v[lo]:v[lo]+(v[hi]-v[lo])*(pos-lo);
+}
+function sdst(a){
+ if(a.length<2)return 0;
+ var q=a.map(function(x){return 12*Math.log(x/440)/Math.LN2}),m=mean(q),s=0,i;
+ for(i=0;i<q.length;i++)s+=(q[i]-m)*(q[i]-m);
+ return Math.sqrt(s/(q.length-1));
+}
+function calcDb(rms){return rms>0?20*Math.log10(Math.max(rms,1e-6)):NaN}
+function meanDb(a){
+ var s=0,c=0,i;
+ for(i=0;i<a.length;i++)if(isFinite(a[i])){s+=Math.pow(10,a[i]/10);c++}
+ return c?10*Math.log10(s/c):NaN;
+}
+function jq(r){
+ if(!r||!r.ok)return'tidak andal';
+ if(r.diplophonia||r.aboveCeilWarn)return'tidak andal';
+ if(r.ncc>=0.95&&r.validPctT>=90&&r.validPctA>=90&&!r.usedFallbackSeg&&!(r.segSdSt>JitterShimmer.MAX_SD_WARN))return'baik';
+ if(r.ncc>=0.85&&r.validPctT>=80&&r.validPctA>=80)return'hati-hati';
+ return'tidak andal';
+}
+function crossCheckF0(k){
+ var r=RES[k],j=JSR[k];
+ if(!r||!j||!j.ok||!(r.med>0)||!(j.f0>0))return;
+ var diff=Math.abs(st(r.med,j.f0));
+ j.f0DiffSt=diff;
+ if(diff>1.0){
+  var w='Selisih F0 langsung vs luring '+f1(diff,2)+' st (> 1,0 st) — verifikasi berkas .wav di Praat.';
+  r.warnings.push(w);
+  j.warnings.push(w);
+ }
+}
+function nextPow2Local(n){var p=1;while(p<n)p<<=1;return p}
+
+/* ---------- kartu tugas ---------- */
+var stimPx=20;
+function applyStimPx(){
+ var el=$('stim-read-text');
+ if(el)el.style.fontSize=stimPx+'px';
+ var btnM=$('fsMinus'),btnP=$('fsPlus');
+ if(btnM)btnM.disabled=stimPx<=16;
+ if(btnP)btnP.disabled=stimPx>=28;
+ var ind=$('fsVal');
+ if(ind)ind.textContent=stimPx+' px';
+}
+(function(){
+ var h='';
+ ORDER.forEach(function(k){
+  var T=TASKS[k];
+  h+='<article class="task-card" id="card-'+k+'">';
+  h+='<div class="th">';
+  h+='<div class="th-title"><span class="task-num">'+esc(T.num)+'</span><strong>'+esc(T.n.replace(/^\d+\.\s*/,''))+'</strong><span class="done-badge" id="st-'+k+'" hidden>✓ Sudah direkam</span></div>';
+  h+='<span class="tm" id="tm-'+k+'"></span>';
+  h+='</div>';
+
+  h+='<div class="steps-wrap"><div class="section-mini">Langkah</div><ol class="steps">';
+  T.steps.forEach(function(stText){
+   h+='<li>'+esc(stText)+'</li>';
+  });
+  h+='</ol></div>';
+
+  if(T.stim){
+   h+='<div class="stim-box stim-'+T.stimKind+'">';
+   h+='<div class="stim-head"><span class="stim-label">'+esc(T.stimLabel)+'</span>';
+   if(T.adjustable){
+    h+='<div class="stim-tools" role="group" aria-label="Ukuran teks bacaan">';
+    h+='<button type="button" class="btn-zoom" id="fsMinus" title="Perkecil teks bacaan">A−</button>';
+    h+='<span class="fs-ind" id="fsVal">20 px</span>';
+    h+='<button type="button" class="btn-zoom" id="fsPlus" title="Perbesar teks bacaan">A+</button>';
+    h+='</div>';
+   }
+   h+='</div>';
+   if(T.stimKind==='passage'){
+    h+='<p class="stim-passage" id="stim-read-text">'+esc(T.stim)+'</p>';
+   }else if(T.stimKind==='sentence'){
+    h+='<p class="stim-sentence">“'+T.stimHtml+'”</p>';
+   }else if(T.stimKind==='cue'){
+    h+='<p class="stim-cue">'+esc(T.stim)+'</p>';
+    if(T.stimSub)h+='<p class="stim-sub">'+esc(T.stimSub)+'</p>';
+   }else if(T.stimKind==='song'){
+    h+='<p class="stim-song">'+esc(T.stim)+'</p>';
+    if(T.stimSub)h+='<p class="stim-sub">'+esc(T.stimSub)+'</p>';
+   }
+   h+='</div>';
+  }
+  if(T.note)h+='<p class="stim-note">'+esc(T.note)+'</p>';
+
+  h+='<div class="task-act"><button type="button" id="b-'+k+'" class="main" disabled>Mulai rekam</button></div>';
+  h+='</article>';
+ });
+ $('cards').innerHTML=h;
+ var bm=$('fsMinus'),bp=$('fsPlus');
+ if(bm)bm.addEventListener('click',function(){stimPx=Math.max(16,stimPx-2);applyStimPx()});
+ if(bp)bp.addEventListener('click',function(){stimPx=Math.min(28,stimPx+2);applyStimPx()});
+ applyStimPx();
+})();
+
+/* ---------- grafik ---------- */
+var cv=$('cv'),c=cv.getContext('2d');
+function resize(){var d=window.devicePixelRatio||1;cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;c.setTransform(d,0,0,d,0,0);draw()}
+window.addEventListener('resize',resize);
+function draw(){
+ var w=cv.clientWidth,h=cv.clientHeight,pl=48,pt=6,pb=4,pw=w-pl-6,ph=h-pt-pb,mn=1e9,mx=0;
+ hist.forEach(function(p){if(p.f){if(p.f<mn)mn=p.f;if(p.f>mx)mx=p.f}});
+ var lo=60,hi=500;
+ if(mx>0){lo=Math.max(40,mn*0.8);hi=Math.min(1100,mx*1.25);if(hi/lo<2){var m=Math.sqrt(lo*hi);lo=m/1.45;hi=m*1.45}}
+ function Y(f){return pt+ph*(1-Math.log(f/lo)/Math.log(hi/lo))}
+ c.clearRect(0,0,w,h);c.font='11px system-ui,sans-serif';c.textBaseline='middle';c.lineWidth=1;
+ c.strokeStyle=css('--grid');c.fillStyle=css('--mute');
+ [50,60,80,100,125,150,200,250,300,400,500,600,800,1000].forEach(function(s){
+  if(s<lo||s>hi)return;var y=Y(s);
+  c.beginPath();c.moveTo(pl,y);c.lineTo(w-6,y);c.stroke();c.fillText(s+' Hz',2,y);
+ });
+ var tn=hist.length?hist[hist.length-1].t:0,pen=false,lt=0;
+ c.strokeStyle=css('--trace');c.lineWidth=2.5;c.lineJoin='round';c.beginPath();
+ hist.forEach(function(p){
+  var x=pl+pw*(1-(tn-p.t)/WIN);
+  if(!p.f||x<pl){pen=false;return}
+  if(!pen||p.t-lt>0.15){c.moveTo(x,Y(p.f));pen=true}else c.lineTo(x,Y(p.f));
+  lt=p.t;
+ });
+ c.stroke();
+ if(REC.on){c.fillStyle=css('--stop');c.beginPath();c.arc(w-16,14,5,0,6.3);c.fill()}
+}
+
+/* ---------- pelacak & ring buffer ---------- */
+function snapshotCfg(){
+ return{
+  floor:+$('floor').value,
+  ceiling:+$('ceil').value,
+  voicing:$('vt').checked?0.25:0.45,
+  sampleRate:ac?ac.sampleRate:0,
+  rmsGate:activeRmsGate,
+  noiseDb:isFinite(sessionNoiseDb)?sessionNoiseDb:NaN,
+  captureMode:capMode,
+  agc:trackCfg.autoGainControl,
+  ns:trackCfg.noiseSuppression,
+  ec:trackCfg.echoCancellation
+ };
+}
+function mkTrk(){
+ if(!ac)return;
+ trk=PraatPitch.create(ac.sampleRate,{
+  preset:'raw',
+  floor:+$('floor').value,
+  ceiling:+$('ceil').value,
+  voicing:$('vt').checked?0.25:0.45,
+  rmsGate:activeRmsGate,
+  step:DT
+ });
+}
+$('floor').addEventListener('change',function(){if(running&&!REC.on&&!PRE.on)mkTrk()});
+$('ceil').addEventListener('change',function(){if(running&&!REC.on&&!PRE.on)mkTrk()});
+$('vt').addEventListener('change',function(){if(running&&!REC.on&&!PRE.on)mkTrk()});
+
+function writeRing(chunk){
+ var n=chunk.length;
+ if(n>=ringSize){ringBuf.set(chunk.subarray(n-ringSize),0);ringPos=0;totalSamples+=n;return}
+ var first=Math.min(n,ringSize-ringPos);
+ ringBuf.set(chunk.subarray(0,first),ringPos);
+ if(first<n)ringBuf.set(chunk.subarray(first),0);
+ ringPos=(ringPos+n)%ringSize;
+ totalSamples+=n;
+}
+function readRing(len){
+ var out=new Float32Array(len),start=(ringPos-len+ringSize)%ringSize;
+ var first=Math.min(len,ringSize-start);
+ out.set(ringBuf.subarray(start,start+first),0);
+ if(first<len)out.set(ringBuf.subarray(0,len-first),first);
+ return out;
+}
+function buildDiagText(){
+ var parts=[];
+ if(capMode)parts.push('Capture: '+capMode);
+ if(ac)parts.push('sr '+ac.sampleRate+' Hz');
+ var bad=[];
+ if(trackCfg.autoGainControl===true)bad.push('AGC aktif');
+ if(trackCfg.noiseSuppression===true)bad.push('NS aktif');
+ if(trackCfg.echoCancellation===true)bad.push('EC aktif');
+ if(bad.length)parts.push('PERINGATAN pemrosesan browser: '+bad.join(', '));
+ else if(trackCfg.autoGainControl===false||trackCfg.noiseSuppression===false||trackCfg.echoCancellation===false)parts.push('AGC/NS/EC nonaktif');
+ return parts.join(' | ');
+}
+function finishPreCheck(){
+ PRE.on=false;
+ var x=new Float32Array(PRE.n),o=0;
+ PRE.ch.forEach(function(ch){x.set(ch,o);o+=ch.length});
+ PRE.ch=[];
+ var s=0,i;for(i=0;i<x.length;i++)s+=x[i]*x[i];
+ var nRms=x.length?Math.sqrt(s/x.length):0;
+ sessionNoiseDb=calcDb(nRms);
+ activeRmsGate=Math.max(0.0006,Math.min(0.008,nRms*2.5));
+ if(running)mkTrk();
+ btns();
+ var info='Noise floor: '+(isFinite(sessionNoiseDb)?f1(sessionNoiseDb,1).replace('.',',')+' dBFS':'–')+' (rmsGate '+activeRmsGate.toFixed(4).replace('.',',')+'). ';
+ if(nRms>0.006){diag(buildDiagText()+' | '+info+'Ruangan cukup bising.',true);msg('Uji sunyi selesai, tetapi kebisingan ruangan cukup tinggi.',true)}
+ else{diag(buildDiagText()+' | '+info+'Siap merekam.',false);msg('Uji sunyi selesai. Ambang senyap disesuaikan.',false)}
+}
+function handleFrame(r){
+ var f=r.f,db=calcDb(r.rms);
+ hist.push({t:r.t,f:f});
+ while(hist.length&&hist[0].t<r.t-WIN-1)hist.shift();
+ $('f0').textContent=f?f.toFixed(1):'–';
+ $('note').textContent=f?nn(f):'';
+ $('db').textContent=isFinite(db)?Math.round(db)+' dBFS':'';
+ if(REC.on){
+  REC.f.push(f);REC.d.push(db);REC.ts.push(r.t);
+  REC.flags.push({nearFloor:r.nearFloor,nearCeil:r.nearCeil,aboveCeil:r.aboveCeil});
+  var el=REC.n/ac.sampleRate;
+  $('tm-'+REC.k).textContent=el.toFixed(1)+' s'+(REC.clipCount?' [CLIP]':'');
+  if(!flushing&&el>=TASKS[REC.k].max)recStop();
+ }
+ dirty=true;
+}
+function onPcmChunk(chunk){
+ if(!running||!ac)return;
+ var pos=0,sr=ac.sampleRate;
+ if(REC.on){
+  var cCopy=new Float32Array(chunk.length);cCopy.set(chunk);
+  REC.ch.push(cCopy);REC.n+=cCopy.length;
+  for(var q=0;q<cCopy.length;q++){
+   var av=Math.abs(cCopy[q]);
+   if(av>=0.99)REC.clipCount++;
+   if(av>REC.peakMax)REC.peakMax=av;
+  }
+ }
+ if(PRE.on){
+  var pCopy=new Float32Array(chunk.length);pCopy.set(chunk);
+  PRE.ch.push(pCopy);PRE.n+=pCopy.length;
+  if(PRE.n>=PRE.target){finishPreCheck();return}
+ }
+ while(pos<chunk.length){
+  var need=hopSamples-hopAcc;
+  var take=Math.min(need,chunk.length-pos);
+  writeRing(chunk.subarray(pos,pos+take));
+  pos+=take;hopAcc+=take;
+  if(hopAcc>=hopSamples){
+   hopAcc=0;
+   if(trk&&totalSamples>=trk.nw){
+    var tFrame=(totalSamples-trk.nw/2)/sr;
+    var r=trk.push(readRing(trk.nw),tFrame);
+    if(r)handleFrame(r);
+   }
+  }
+ }
+}
+function uiTick(){
+ if(!running){rafId=0;return}
+ if(ac&&ac.state==='suspended'&&ac.resume)ac.resume();
+ if(dirty){dirty=false;draw()}
+ rafId=requestAnimationFrame(uiTick);
+}
+
+/* ---------- tombol & kalkulasi tugas ---------- */
+function btns(){
+ var busy=REC.on||PRE.on;
+ ORDER.forEach(function(k){
+  var b=$('b-'+k),me=REC.on&&REC.k===k;
+  b.disabled=!running||PRE.on||(REC.on&&!me);
+  b.textContent=me?'Selesai':'Mulai rekam';
+  b.className=me?'rec':'main';
+ });
+ $('bPre').disabled=!running||busy;
+ $('floor').disabled=busy;
+ $('ceil').disabled=busy;
+ $('vt').disabled=busy;
+ updateSidUi();
+}
+function calc(k){
+ var F=REC.f,D=REC.d,TS=REC.ts,FL=REC.flags,sr=ac?ac.sampleRate:48000;
+ var dur=(REC.n>0&&sr>0)?REC.n/sr:(TS.length>1?(TS[TS.length-1]-TS[0]+DT):F.length*DT);
+ var dt=(TS.length>1)?(TS[TS.length-1]-TS[0])/(TS.length-1):DT;
+ if(!(dt>0)||!isFinite(dt))dt=DT;
+ var idx=[],i,j,r,sel,nearFloorCnt=0,nearCeilCnt=0,aboveCeilCnt=0,octDropCnt=0,prevF=0,prevT=-1;
+ for(i=0;i<F.length;i++){
+  if(F[i]>0){
+   idx.push(i);
+   if(FL[i]&&FL[i].nearFloor)nearFloorCnt++;
+   if(FL[i]&&FL[i].nearCeil)nearCeilCnt++;
+   if(FL[i]&&FL[i].aboveCeil)aboveCeilCnt++;
+   if(prevF>0&&TS[i]-prevT<=0.08){
+    var drop=st(prevF,F[i]);
+    if(drop>=10.5&&drop<=13.5)octDropCnt++;
+   }
+   prevF=F[i];prevT=TS[i];
+  }
+ }
+ if(idx.length<15)return null;
+ var warns=[];
+ var cfg=REC.cfg||snapshotCfg();
+ if(REC.clipCount>0)warns.push('Clipping terdeteksi ('+REC.clipCount+' sampel ≥ 0,99) — kecilkan jarak/gain mikrofon.');
+ if(cfg.agc===true||cfg.ns===true||cfg.ec===true)warns.push('Pemrosesan audio browser aktif (AGC/NS/EC) — angka perturbasi dapat bias.');
+ if(aboveCeilCnt>=2)warns.push('Indikasi nada di atas pitch ceiling ('+aboveCeilCnt+' frame) — naikkan ceiling.');
+ if(k!=='range'){
+  if(nearCeilCnt>=Math.max(2,Math.ceil(0.05*idx.length)))warns.push('F0 dekat batas atas ceiling ('+cfg.ceiling+' Hz).');
+  if(nearFloorCnt>=Math.max(2,Math.ceil(0.05*idx.length)))warns.push('F0 dekat batas bawah floor ('+cfg.floor+' Hz).');
+ }
+ if(octDropCnt>=2)warns.push('Terdeteksi '+octDropCnt+' lompatan turun ≈1 oktaf (cek creaky/kesalahan oktaf).');
+
+ if(k==='range'){
+  var m=[],w;
+  for(i=0;i<F.length;i++){w=F.slice(Math.max(0,i-4),i+1).filter(function(x){return x>0});if(w.length>=3)m.push(mdn(w))}
+  if(m.length<10)return null;
+  var rMin=Math.min.apply(null,m),rMax=Math.max.apply(null,m);
+  if(rMin<=cfg.floor*1.10)warns.push('Nada terendah menyentuh area floor ('+cfg.floor+' Hz); pertimbangkan opsi 50 Hz.');
+  if(rMax>=cfg.ceiling*0.90)warns.push('Nada tertinggi menyentuh area ceiling ('+cfg.ceiling+' Hz); pertimbangkan ceiling lebih tinggi.');
+  return{k:k,dur:dur,min:rMin,max:rMax,cfg:cfg,warnings:warns};
+ }
+ r={k:k,dur:dur,vp:Math.round(100*idx.length/F.length),creak:0,win:false,winDur:0,winSd:NaN,winUnstable:false,cfg:cfg,warnings:warns};
+ sel=idx;
+ if(k==='read'){
+  var md=mdn(idx.map(function(q){return F[q]}));
+  var keep=idx.filter(function(q){return F[q]>=md/2});
+  r.creak=Math.round(100*(idx.length-keep.length)/idx.length);
+  sel=keep;
+ }else if(k==='frame'||k==='iso'){
+  var minL=Math.max(1,Math.round(1.0/dt));
+  if(F.length>=minL){
+   var L=Math.min(F.length,Math.max(minL,Math.round(2/dt))),best=1e9,bi=-1,cnt,s,q;
+   for(i=0;i+L<=F.length;i++){
+    cnt=0;s=[];for(j=i;j<i+L;j++)if(F[j]>0){cnt++;s.push(F[j])}
+    if(cnt<0.9*L||s.length<2)continue;
+    q=sdst(s);if(q<best){best=q;bi=i}
+   }
+   if(bi>=0){
+    r.winSd=best;
+    if(best>JitterShimmer.MAX_SD_HARD){
+     r.winUnstable=true;
+     warns.push('Tidak ada jendela vokal stabil (SD terendah '+f1(best,2).replace('.',',')+' st > 2,00 st) — seluruh frame bersuara dipakai.');
+    }else{
+     sel=[];for(j=bi;j<bi+L;j++)if(F[j]>0)sel.push(j);
+     r.win=true;
+     r.winDur=(TS.length>bi+L-1)?(TS[bi+L-1]-TS[bi]+dt):(L*dt);
+     if(best>JitterShimmer.MAX_SD_WARN)warns.push('Variabilitas F0 pada jendela stabil cukup tinggi (SD '+f1(best,2).replace('.',',')+' st) — pastikan nada datar.');
+    }
+   }
+  }else{
+   warns.push('Durasi rekaman kurang dari 1,0 s — memakai seluruh frame bersuara.');
+  }
+ }
+ var v2=sel.map(function(q){return F[q]});
+ if(!v2.length)return null;
+ r.n=v2.length;r.mean=mean(v2);r.med=mdn(v2);r.sd=sdst(v2);
+ r.min=Math.min.apply(null,v2);r.max=Math.max.apply(null,v2);
+ r.p5=pct(v2,0.05);r.p95=pct(v2,0.95);r.rst=st(r.p95,r.p5);
+ r.db=meanDb(sel.map(function(q){return D[q]}));
+ if(isFinite(cfg.noiseDb)&&isFinite(r.db)){
+  var snr=r.db-cfg.noiseDb;
+  r.snrDb=snr;
+  if(snr<15)warns.push('SNR rendah (~'+f1(snr,1).replace('.',',')+' dB) — hasil rawan bias derau ruangan.');
+  else if((k==='frame'||k==='iso')&&snr<20)warns.push('SNR < 20 dB (~'+f1(snr,1).replace('.',',')+' dB) — disarankan ruangan lebih tenang untuk jitter/shimmer.');
+ }
+ return r;
+}
+
+/* ---------- encoder WAV lokal & pemutar ulang ---------- */
+function encodeWav(float32,sr){
+ var n=float32.length,buf=new ArrayBuffer(44+n*2),v=new DataView(buf),i,p=0;
+ function ws(s){for(var j=0;j<s.length;j++)v.setUint8(p++,s.charCodeAt(j))}
+ ws('RIFF');v.setUint32(p,36+n*2,true);p+=4;ws('WAVE');
+ ws('fmt ');v.setUint32(p,16,true);p+=4;v.setUint16(p,1,true);p+=2;
+ v.setUint16(p,1,true);p+=2;v.setUint32(p,sr,true);p+=4;
+ v.setUint32(p,sr*2,true);p+=4;v.setUint16(p,2,true);p+=2;
+ v.setUint16(p,16,true);p+=2;ws('data');v.setUint32(p,n*2,true);p+=4;
+ for(i=0;i<n;i++){
+  var s=Math.max(-1,Math.min(1,float32[i]));
+  v.setInt16(p,s<0?s*0x8000:s*0x7FFF,true);p+=2;
+ }
+ return new Blob([buf],{type:'audio/wav'});
+}
+function blobToBase64(blob,cb){
+ var fr=new FileReader();
+ fr.onload=function(){var u=String(fr.result||'');cb(u.slice(u.indexOf(',')+1))};
+ fr.readAsDataURL(blob);
+}
+function dlBlob(name,mime,blob){
+ if(window.AndroidBridge&&window.AndroidBridge.saveFileBase64){
+  blobToBase64(blob,function(b64){window.AndroidBridge.saveFileBase64(name,mime,b64)});
+  return;
+ }
+ var a=document.createElement('a'),u=URL.createObjectURL(blob);
+ a.href=u;a.download=name;document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(u);a.remove()},800);
+}
+function revokePlayer(){
+ if(activeAudioUrl){URL.revokeObjectURL(activeAudioUrl);activeAudioUrl=null}
+ var pl=$('player');if(pl){pl.pause();pl.removeAttribute('src');pl.style.display='none'}
+}
+function playTask(k){
+ var w=WAV[k];if(!w)return;
+ revokePlayer();
+ activeAudioUrl=URL.createObjectURL(encodeWav(w.pcm,w.sr));
+ var pl=$('player');pl.src=activeAudioUrl;pl.style.display='block';pl.play().catch(function(){});
+}
+function dlWav(k){
+ var w=WAV[k];if(!w)return;
+ dlBlob('ukur_suara_'+stamp()+'_'+k+'.wav','audio/wav',encodeWav(w.pcm,w.sr));
+}
+
+/* ---------- perekaman tugas ---------- */
+function maybeReleaseSidLock(){
+ if(!hasAnyResults()&&!REC.on&&!PRE.on){
+  sessionLocked=false;
+  sessionSid='';
+  sessionStamp='';
+ }
+}
+function recStart(k){
+ if(!running||PRE.on)return;
+ if(!sessionLocked){
+  var entered=cleanSid($('sid').value);
+  if(!entered){
+   msg('Isi Kode sesi terlebih dahulu (mis. P001, tanpa nama pasien) agar hasil antar pasien tidak tertukar.',true);
+   $('sid').focus();
+   return;
+  }
+  sessionSid=entered;
+  sessionStamp=makeLocalStamp(entered);
+  sessionLocked=true;
+  $('sid').value=entered;
+ }
+ hopAcc=0;
+ if(trk)trk.reset();
+ REC={on:true,k:k,startSample:totalSamples,f:[],d:[],ts:[],flags:[],ch:[],n:0,clipCount:0,peakMax:0,cfg:snapshotCfg(),warnings:[]};
+ btns();msg('Merekam ['+sessionSid+']: '+TASKS[k].n+'. Tekan Selesai bila sudah.');
+}
+function recAbort(reason,isErr){
+ if(!REC.on)return;
+ var k=REC.k;
+ REC={on:false,k:'',startSample:0,f:[],d:[],ts:[],flags:[],ch:[],n:0,clipCount:0,peakMax:0,cfg:null,warnings:[]};
+ $('tm-'+k).textContent='';
+ maybeReleaseSidLock();
+ btns();
+ if(reason)msg(reason,!!isErr);
+}
+function recStop(){
+ var k=REC.k,T=TASKS[k];
+ if(trk&&running){flushing=true;var tail=trk.flush();tail.forEach(handleFrame);flushing=false}
+ var rawN=REC.n,chunks=REC.ch,sr=ac?ac.sampleRate:48000;
+ REC.on=false;REC.ch=[];
+ if(rawN===0){
+  $('tm-'+k).textContent='';maybeReleaseSidLock();btns();
+  msg('Gagal menangkap sampel audio (0 sampel). Cek izin mikrofon atau browser.',true);
+  return;
+ }
+ var x=new Float32Array(rawN),o=0;
+ chunks.forEach(function(ch){x.set(ch,o);o+=ch.length});
+ var r=calc(k);
+ if(!r){
+  $('tm-'+k).textContent='';maybeReleaseSidLock();btns();
+  msg('Data bersuara terlalu sedikit. Ulangi tugas.',true);
+  return;
+ }
+ var recTime=now(),recSid=sessionSid;
+ r.sid=recSid;r.recordedAt=recTime;
+ RES[k]=r;
+ WAV[k]={pcm:x,sr:sr,dur:rawN/sr,clipped:REC.clipCount>0,clipCount:REC.clipCount,sid:recSid,recordedAt:recTime};
+ if(k==='frame'||k==='iso'){
+  JSR[k]=JitterShimmer.analyze(x,sr,{
+   floor:r.cfg.floor,ceiling:r.cfg.ceiling,voicing:r.cfg.voicing,rmsGate:r.cfg.rmsGate
+  });
+  JSR[k].sid=recSid;JSR[k].recordedAt=recTime;
+  crossCheckF0(k);
+ }
+ $('tm-'+k).textContent='';btns();render();
+ var wCount=(r.warnings?r.warnings.length:0)+(JSR[k]&&JSR[k].warnings?JSR[k].warnings.length:0);
+ msg('Hasil '+T.n+' ['+recSid+'] masuk ke tabel'+(wCount?' ('+wCount+' peringatan kualitas).':'.'),false);
+}
+function recToggle(k){
+ if(!running||PRE.on)return;
+ if(REC.on){if(REC.k!==k)return;recStop();return}
+ recStart(k);
+}
+ORDER.forEach(function(k){$('b-'+k).addEventListener('click',function(){recToggle(k)})});
+$('bPre').addEventListener('click',function(){
+ if(!running||REC.on||PRE.on)return;
+ PRE={on:true,ch:[],n:0,target:Math.round(1.5*ac.sampleRate)};
+ btns();msg('Hening selama 1,5 detik untuk mengukur noise floor ruangan...');
+});
+
+/* ---------- mikrofon & lifecycle ---------- */
+function wlReq(){try{if('wakeLock' in navigator&&navigator.wakeLock&&navigator.wakeLock.request)navigator.wakeLock.request('screen').then(function(l){wl=l}).catch(function(){})}catch(e){}}
+function wlRel(){try{if(wl){wl.release();wl=null}}catch(e){}}
+function cleanupAudioNodes(){
+ try{if(capNode){if(capNode.port)capNode.port.onmessage=null;capNode.onaudioprocess=null;capNode.disconnect()}}catch(e){}
+ try{if(zgNode)zgNode.disconnect()}catch(e){}
+ try{if(srcNode)srcNode.disconnect()}catch(e){}
+ capNode=null;zgNode=null;srcNode=null;
+}
+function stopMic(note,isErr){
+ if(REC.on)recAbort('Perekaman dibatalkan karena mikrofon dimatikan. Hasil sebelumnya tidak ditimpa.',true);
+ PRE.on=false;PRE.ch=[];running=false;
+ if(rafId){cancelAnimationFrame(rafId);rafId=0}
+ cleanupAudioNodes();
+ if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
+ if(ac){try{ac.close()}catch(e){}ac=null}
+ wlRel();$('bMic').textContent='Aktifkan mikrofon';$('bMic').className='main';btns();
+ if(note)msg(note,!!isErr);else msg('Mikrofon dimatikan.',false);
+}
+function micMsg(e){var n=e&&e.name;
+ if(n==='NotAllowedError'||n==='SecurityError')return'Akses mikrofon ditolak. Izinkan mikrofon di pengaturan, lalu coba lagi.';
+ if(n==='NotFoundError'||n==='OverconstrainedError')return'Mikrofon tidak ditemukan. Sambungkan mikrofon lalu coba lagi.';
+ if(n==='NotReadableError'||n==='AbortError')return'Mikrofon sedang dipakai aplikasi lain atau tidak bisa dibuka.';
+ return'Mikrofon tidak bisa dipakai ('+(n||'galat tidak dikenal')+').'}
+function setupFallbackCapture(){
+ capNode=ac.createScriptProcessor(2048,1,1);
+ capNode.onaudioprocess=function(e){onPcmChunk(e.inputBuffer.getChannelData(0))};
+ srcNode.connect(capNode);capNode.connect(zgNode);zgNode.connect(ac.destination);
+ capMode='ScriptProcessor (fallback)';
+}
+function finishMicStart(s){
+ stream=s;
+ var tr=s.getAudioTracks&&s.getAudioTracks()[0];
+ trackCfg=(tr&&tr.getSettings)?tr.getSettings():{};
+ ringSize=Math.max(16384,nextPow2Local(Math.ceil(0.25*ac.sampleRate)));
+ ringBuf=new Float32Array(ringSize);ringPos=0;totalSamples=0;
+ hopSamples=Math.max(128,Math.round(DT*ac.sampleRate));hopAcc=0;
+ hist=[];dirty=false;activeRmsGate=0.0008;sessionNoiseDb=NaN;
+ mkTrk();
+ if(tr&&tr.addEventListener)tr.addEventListener('ended',function(){if(running)stopMic('Mikrofon terputus. Rekaman aktif dibatalkan; hasil lama aman.',true)});
+ running=true;micBusy=false;
+ $('bMic').textContent='Matikan mikrofon';$('bMic').className='rec';btns();wlReq();
+ var hasWarn=(trackCfg.autoGainControl===true||trackCfg.noiseSuppression===true||trackCfg.echoCancellation===true);
+ diag(buildDiagText(),hasWarn);
+ msg('Mikrofon aktif. Isi Kode sesi lalu disarankan tekan "Uji sunyi 1,5 s" sebelum merekam.',false);
+ resize();uiTick();
+}
+$('bMic').addEventListener('click',function(){
+ if(micBusy)return;
+ if(running){stopMic();return}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('Mikrofon tidak tersedia. Pakai browser terbaru lewat https:// atau aplikasi Android.',true);return}
+ var AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC){msg('Browser ini tidak mendukung Web Audio.',true);return}
+ micBusy=true;$('bMic').disabled=true;
+ try{ac=new AC();if(ac.resume)ac.resume()}catch(e){micBusy=false;$('bMic').disabled=false;msg('Audio tidak bisa dimulai: '+((e&&e.message)||'galat'),true);return}
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+  try{
+   srcNode=ac.createMediaStreamSource(s);
+   zgNode=ac.createGain();zgNode.gain.value=0;
+   if(ac.audioWorklet&&window.Blob&&window.URL&&URL.createObjectURL){
+    var url=URL.createObjectURL(new Blob([WORKLET_CODE],{type:'application/javascript'}));
+    ac.audioWorklet.addModule(url).then(function(){
+     URL.revokeObjectURL(url);
+     if(!ac||ac.state==='closed'){s.getTracks().forEach(function(t){t.stop()});micBusy=false;$('bMic').disabled=false;return}
+     capNode=new AudioWorkletNode(ac,'ukur-capture',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+     capNode.port.onmessage=function(ev){onPcmChunk(ev.data)};
+     srcNode.connect(capNode);capNode.connect(zgNode);zgNode.connect(ac.destination);
+     capMode='AudioWorklet';
+     $('bMic').disabled=false;finishMicStart(s);
+    }).catch(function(){
+     URL.revokeObjectURL(url);
+     if(!ac||ac.state==='closed'){s.getTracks().forEach(function(t){t.stop()});micBusy=false;$('bMic').disabled=false;return}
+     setupFallbackCapture();$('bMic').disabled=false;finishMicStart(s);
+    });
+   }else{
+    setupFallbackCapture();$('bMic').disabled=false;finishMicStart(s);
+   }
+  }catch(err){
+   cleanupAudioNodes();s.getTracks().forEach(function(t){t.stop()});
+   try{ac.close()}catch(x){}ac=null;micBusy=false;$('bMic').disabled=false;
+   msg('Gagal menyiapkan audio: '+((err&&err.message)||'galat'),true);
+  }
+ }).catch(function(e){
+  try{ac.close()}catch(x){}ac=null;micBusy=false;$('bMic').disabled=false;
+  msg(micMsg(e),true);
+ });
+});
+document.addEventListener('visibilitychange',function(){
+ if(document.hidden){
+  if(running&&PRE.on){PRE.on=false;PRE.ch=[];btns();msg('Uji sunyi dibatalkan karena aplikasi pindah ke latar belakang.',true)}
+  if(running&&REC.on)recAbort('Perekaman dibatalkan karena aplikasi pindah ke latar belakang. Hasil sebelumnya tidak ditimpa.',true);
+ }else if(running)wlReq();
+});
+window.addEventListener('beforeunload',function(e){
+ if(hasAnyResults()){e.preventDefault();e.returnValue=''}
+});
+
+/* ---------- tabel hasil ---------- */
+var JROWS=[
+ ['jitLocal','Jitter (local)','%',3],['jitAbs','Jitter (local, absolut)','µs',1],
+ ['rap','Jitter (RAP)','%',3],['ppq5','Jitter (PPQ5)','%',3],['ddp','Jitter (DDP)','%',3],
+ ['shimLocal','Shimmer (local)','%',3],['shimDb','Shimmer (local, dB)','dB',3],
+ ['apq3','Shimmer (APQ3)','%',3],['apq5','Shimmer (APQ5)','%',3],['apq11','Shimmer (APQ11)','%',3],['dda','Shimmer (DDA)','%',3]
+];
+function jval(r,key,dec){if(!r||!r.ok)return'–';var v=r[key];if(key==='jitAbs')v*=1e6;return f1(v,dec)}
+function deltas(){var d=[],R=RES;
+ function add(a,b,t){if(R[a]&&R[b])d.push([t,st(R[a].mean,R[b].mean)])}
+ add('iso','read','Vokal nada bebas terhadap membaca');
+ add('frame','read','Vokal kalimat-bingkai terhadap membaca');
+ add('iso','frame','Vokal nada bebas terhadap kalimat-bingkai');
+ add('song','read','Bernyanyi terhadap membaca');
+ return d;
+}
+function winLabel(r){
+ if(r.winUnstable)return'nada tidak stabil (SD terbaik '+f1(r.winSd,2).replace('.',',')+' st > 2,00 st), seluruh rekaman';
+ if(!r.win)return'tidak ada jendela stabil ≥ 1,0 s, seluruh rekaman';
+ var base=r.winDur>=1.95?'jendela stabil 2 detik':'jendela stabil '+f1(r.winDur,1).replace('.',',')+' s';
+ return isFinite(r.winSd)?base+' (SD '+f1(r.winSd,2).replace('.',',')+' st)':base;
+}
+function fmtCfg(c){
+ if(!c)return'-';
+ var s='floor '+c.floor+' Hz, ceiling '+c.ceiling+' Hz, vt '+String(c.voicing).replace('.',',')+', sr '+c.sampleRate+' Hz, '+c.captureMode+', AGC/NS/EC='+(c.agc==null?'n/a':String(c.agc))+'/'+(c.ns==null?'n/a':String(c.ns))+'/'+(c.ec==null?'n/a':String(c.ec));
+ if(isFinite(c.rmsGate))s+=', rmsGate '+c.rmsGate.toFixed(4).replace('.',',');
+ if(isFinite(c.noiseDb))s+=', noise '+f1(c.noiseDb,1).replace('.',',')+' dBFS';
+ return s;
+}
+function render(){
+ var h='',any=false;
+ ['read','frame','iso','song'].forEach(function(k){var r=RES[k];if(!r)return;any=true;
+  var note=[];
+  if(k==='read'&&r.creak)note.push(r.creak+'% frame diabaikan (di bawah ½ median)');
+  if(k==='frame'||k==='iso')note.push(winLabel(r));
+  var warnHtml=(r.warnings&&r.warnings.length)?'<div class="warn-note">'+r.warnings.map(esc).join(' · ')+'</div>':'';
+  h+='<tr><td>'+esc(TASKS[k].n.replace(/^\d\.\s/,''))+'</td><td>'+f1(r.dur,1)+'</td><td>'+r.vp+'%</td><td>'+f1(r.mean,1)+' ('+nn(r.mean)+')</td><td>'+f1(r.med,1)+'</td><td>'+f1(r.sd,2)+'</td><td>'+f1(r.rst,1)+'</td><td>'+f1(r.min,1)+'–'+f1(r.max,1)+'</td><td>'+f1(r.db,1)+'</td><td style="text-align:left;white-space:normal">'+esc(note.join('; '))+warnHtml+'</td></tr>';
+ });
+ $('tA').innerHTML=h||'<tr><td colspan="10" class="empty">Belum ada hasil.</td></tr>';
+ var g=RES.range;
+ if(g){
+  any=true;
+  var gWarn=(g.warnings&&g.warnings.length)?'<div class="warn-note">'+g.warnings.map(esc).join(' · ')+'</div>':'–';
+  $('tB').innerHTML='<tr><td style="text-align:left">'+f1(g.min,1)+' Hz ('+nn(g.min)+')</td><td>'+f1(g.max,1)+' Hz ('+nn(g.max)+')</td><td>'+f1(st(g.max,g.min),1)+'</td><td>'+f1(st(g.max,g.min)/12,2)+'</td><td>'+f1(g.dur,1)+'</td><td style="text-align:left;white-space:normal">'+gWarn+'</td></tr>';
+ }else $('tB').innerHTML='<tr><td colspan="6" class="empty">Belum ada hasil.</td></tr>';
+
+ var a=JSR.frame,b=JSR.iso,hc='';
+ if(a||b){
+  any=true;
+  JROWS.forEach(function(x){hc+='<tr><td>'+esc(x[1]+' ('+x[2]+')')+'</td><td>'+jval(a,x[0],x[3])+'</td><td>'+jval(b,x[0],x[3])+'</td></tr>'});
+  hc+='<tr><td>Pasangan valid T / A</td><td>'+(a&&a.ok?a.validPctT+'% / '+a.validPctA+'%':'–')+'</td><td>'+(b&&b.ok?b.validPctT+'% / '+b.validPctA+'%':'–')+'</td></tr>';
+  hc+='<tr><td>Kecocokan siklus &amp; kualitas</td><td>'+(a&&a.ok?f1(a.ncc,2)+' ('+jq(a)+')':(a?'tidak andal':'–'))+'</td><td>'+(b&&b.ok?f1(b.ncc,2)+' ('+jq(b)+')':(b?'tidak andal':'–'))+'</td></tr>';
+  function info(r,t){
+   if(!r)return'';
+   if(!r.ok)return t+': gagal ('+r.reason+')';
+   var w=(r.warnings&&r.warnings.length)?' ['+r.warnings.join('; ')+']':'';
+   return t+': F0 '+f1(r.f0,1)+' Hz, segmen '+f1(r.tEnd-r.tStart,1)+' s (SD '+f1(r.segSdSt,2)+' st), '+r.nPer+' siklus (valid T '+r.validPctT+'%, A '+r.validPctA+'%), kecocokan '+f1(r.ncc,2)+' ('+jq(r)+')'+w;
+  }
+  $('jNote').textContent=[info(a,'Kalimat-bingkai'),info(b,'Nada bebas')].filter(Boolean).join(' | ')+'. Heuristik kualitas (baik: ncc ≥ 0,95, valid T/A ≥ 90%, tanpa fallback, SD segmen ≤ 0,75 st; hati-hati: ncc ≥ 0,85 & valid T/A ≥ 80%; diplofonia/above-ceiling/gagal otomatis tidak andal).';
+ }else $('jNote').textContent='';
+ $('tC').innerHTML=hc||'<tr><td colspan="3" class="empty">Belum ada hasil.</td></tr>';
+
+ var d=deltas();
+ $('tD').innerHTML=d.map(function(x){return'<tr><td>'+esc(x[0])+'</td><td>'+(x[1]>0?'+':'')+f1(x[1],2)+'</td></tr>'}).join('')||'<tr><td colspan="2" class="empty">Perlu minimal dua tugas.</td></tr>';
+
+ var wh='';
+ ORDER.forEach(function(k){
+  var w=WAV[k];if(!w)return;any=true;
+  wh+='<tr><td>'+esc(TASKS[k].n.replace(/^\d\.\s/,''))+'</td><td>'+f1(w.dur,1)+'</td><td>'+w.sr+' Hz</td><td>'+(w.clipped?'Ya ('+w.clipCount+')':'Tidak')+'</td><td><button type="button" class="btn-sm" data-play="'+k+'">Putar</button> <button type="button" class="btn-sm" data-wav="'+k+'">Unduh .wav</button></td></tr>';
+ });
+ $('tWav').innerHTML=wh||'<tr><td colspan="5" class="empty">Belum ada rekaman.</td></tr>';
+ ORDER.forEach(function(k){
+  var bdg=$('st-'+k);if(!bdg)return;
+  var done=!!(RES[k]||WAV[k]);
+  bdg.hidden=!done;
+ });
+ $('dCsv').disabled=!any;$('dTxt').disabled=!any;$('dDel').disabled=!any;
+ if(!any){delArm=0;if(delTimer){clearTimeout(delTimer);delTimer=null}setDelUi(false);}
+ updateSidUi();
+}
+$('tWav').addEventListener('click',function(e){
+ var t=e.target;if(!t||!t.getAttribute)return;
+ var pk=t.getAttribute('data-play'),wk=t.getAttribute('data-wav');
+ if(pk)playTask(pk);else if(wk)dlWav(wk);
+});
+
+/* ---------- ekspor ---------- */
+function dl(name,mime,text){
+ if(window.AndroidBridge&&window.AndroidBridge.saveFile){window.AndroidBridge.saveFile(name,mime,text);return}
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:mime+';charset=utf-8'}));
+ a.download=name;document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+}
+function stamp(){return sessionStamp||makeLocalStamp(activeSid()||'sesi')}
+function fmtCsvCell(v,dec,isId){
+ if(typeof v==='number'){
+  if(!isFinite(v))return'';
+  var s=v.toFixed(dec!=null?dec:4);
+  return isId?s.replace('.',','):s;
+ }
+ return'"'+csvSafeStr(v).replace(/"/g,'""')+'"';
+}
+function csv(){
+ var isId=$('csvFmt').value==='id',sep=isId?';':',';
+ var rows=[['kode_sesi','tanggal_waktu','tugas','ukuran','nilai','satuan','desimal']],sDef=activeSid(),tDef=now();
+ function add(task,m,v,u,dec,sOver,tOver){rows.push([sOver!=null?sOver:sDef,tOver!=null?tOver:tDef,task,m,v,u,dec!=null?dec:4])}
+ ['read','frame','iso','song'].forEach(function(k){
+  var r=RES[k];if(!r)return;var n=TASKS[k].n.replace(/^\d\.\s/,''),rs=r.sid||sDef,rt=r.recordedAt||tDef;
+  add(n,'durasi',r.dur,'s',2,rs,rt);add(n,'persen_bersuara',r.vp,'%',0,rs,rt);
+  add(n,'f0_rata2',r.mean,'Hz',1,rs,rt);add(n,'f0_median',r.med,'Hz',1,rs,rt);
+  add(n,'f0_sd_sampel',r.sd,'st',2,rs,rt);add(n,'f0_p5',r.p5,'Hz',1,rs,rt);add(n,'f0_p95',r.p95,'Hz',1,rs,rt);
+  add(n,'rentang_p5_p95',r.rst,'st',1,rs,rt);add(n,'f0_min',r.min,'Hz',1,rs,rt);add(n,'f0_maks',r.max,'Hz',1,rs,rt);
+  add(n,'intensitas_dbfs_energi',r.db,'dBFS',1,rs,rt);
+  if(isFinite(r.snrDb))add(n,'snr_estimasi',r.snrDb,'dB',1,rs,rt);
+  if(k==='read')add(n,'frame_diabaikan_di_bawah_setengah_median',r.creak,'%',0,rs,rt);
+  if(k==='frame'||k==='iso'){
+   add(n,'jendela_stabil',r.win?'ya':'tidak','',0,rs,rt);
+   add(n,'durasi_jendela_stabil',r.winDur,'s',2,rs,rt);
+   if(isFinite(r.winSd))add(n,'sd_jendela_stabil',r.winSd,'st',2,rs,rt);
+  }
+  add(n,'parameter_sesi',fmtCfg(r.cfg),'',0,rs,rt);
+  add(n,'peringatan',(r.warnings&&r.warnings.length)?r.warnings.join(' | '):'','',0,rs,rt);
+ });
+ var g=RES.range;
+ if(g){
+  var gs=g.sid||sDef,gt=g.recordedAt||tDef;
+  add('Rentang nada','durasi',g.dur,'s',2,gs,gt);
+  add('Rentang nada','f0_terendah',g.min,'Hz',1,gs,gt);
+  add('Rentang nada','f0_tertinggi',g.max,'Hz',1,gs,gt);
+  add('Rentang nada','rentang',st(g.max,g.min),'st',1,gs,gt);
+  add('Rentang nada','rentang_oktaf',st(g.max,g.min)/12,'oktaf',2,gs,gt);
+  add('Rentang nada','parameter_sesi',fmtCfg(g.cfg),'',0,gs,gt);
+  add('Rentang nada','peringatan',(g.warnings&&g.warnings.length)?g.warnings.join(' | '):'','',0,gs,gt);
+ }
+ ['frame','iso'].forEach(function(k){
+  var r=JSR[k];if(!r)return;var n=TASKS[k].n.replace(/^\d\.\s/,''),js=r.sid||sDef,jt=r.recordedAt||tDef;
+  if(!r.ok){
+   add(n,'jitter_shimmer','gagal: '+r.reason,'',0,js,jt);
+   add(n,'kualitas_siklus','tidak andal','',0,js,jt);
+   return;
+  }
+  JROWS.forEach(function(x){var v=r[x[0]];if(x[0]==='jitAbs')v*=1e6;add(n,x[1],v,x[2],x[3],js,jt)});
+  add(n,'jitter_shimmer_f0_segmen',r.f0,'Hz',1,js,jt);
+  add(n,'jitter_shimmer_segmen',r.tEnd-r.tStart,'s',2,js,jt);
+  add(n,'jitter_shimmer_sd_segmen',r.segSdSt,'st',2,js,jt);
+  add(n,'jitter_shimmer_fallback_segmen',r.usedFallbackSeg?'ya':'tidak','',0,js,jt);
+  add(n,'jitter_shimmer_siklus',r.nPer,'',0,js,jt);
+  add(n,'jitter_shimmer_valid_T',r.validPctT,'%',0,js,jt);
+  add(n,'jitter_shimmer_valid_A',r.validPctA,'%',0,js,jt);
+  add(n,'kecocokan_siklus',r.ncc,'',2,js,jt);
+  add(n,'kualitas_siklus',jq(r),'',0,js,jt);
+  add(n,'diplofonia_indikasi',r.diplophonia?'ya ('+r.dipReason+')':'tidak','',0,js,jt);
+  add(n,'peringatan_js',(r.warnings&&r.warnings.length)?r.warnings.join(' | '):'','',0,js,jt);
+ });
+ deltas().forEach(function(x){add('Selisih antar tugas',x[0],x[1],'st',2)});
+ return rows.slice(0,1).map(function(hdr){return hdr.slice(0,6).map(function(c){return'"'+c+'"'}).join(sep)})
+  .concat(rows.slice(1).map(function(rw){return rw.slice(0,6).map(function(c,ci){return ci===4?fmtCsvCell(c,rw[6],isId):fmtCsvCell(c,4,isId)}).join(sep)}))
+  .join('\n');
+}
+function txt(){
+ var sLabel=activeSid()||'-';
+ var L=['RINGKASAN PENGUKURAN SUARA','Aplikasi: '+APP.name+' v'+APP.version+'. Penunjang pemeriksaan akustik, bukan alat diagnosis.','Tanggal ekspor: '+now()+'   Kode sesi: '+sLabel,'Catatan: kode sesi dan parameter dikunci per tugas sesuai snapshot saat perekaman.',''];
+ ['read','frame','iso','song'].forEach(function(k){
+  var r=RES[k];if(!r)return;
+  L.push(TASKS[k].n);
+  L.push('   Waktu rekam: '+(r.recordedAt||'-')+' | Kode: '+(r.sid||sLabel));
+  L.push('   Parameter: '+fmtCfg(r.cfg));
+  L.push('   Durasi '+f1(r.dur,1)+' s, bersuara '+r.vp+'%. F0 rata-rata '+f1(r.mean,1)+' Hz ('+nn(r.mean)+'), median '+f1(r.med,1)+' Hz, SD sampel '+f1(r.sd,2)+' st, P5–P95 '+f1(r.rst,1)+' st, min–maks '+f1(r.min,1)+'–'+f1(r.max,1)+' Hz, intensitas '+f1(r.db,1)+' dBFS (rata-rata energi)'+(isFinite(r.snrDb)?', SNR ~'+f1(r.snrDb,1)+' dB':'')+'.');
+  if(k==='read'&&r.creak)L.push('   '+r.creak+'% frame di bawah ½ median diabaikan.');
+  if(k==='frame'||k==='iso')L.push('   '+winLabel(r)+'.');
+  if(r.warnings&&r.warnings.length)L.push('   Peringatan: '+r.warnings.join(' | '));
+  var j=JSR[k];
+  if(j){
+   if(j.ok){
+    L.push('   Jitter: local '+f1(j.jitLocal,3)+'%, absolut '+f1(j.jitAbs*1e6,1)+' µs, RAP '+f1(j.rap,3)+'%, PPQ5 '+f1(j.ppq5,3)+'%, DDP '+f1(j.ddp,3)+'%.');
+    L.push('   Shimmer: local '+f1(j.shimLocal,3)+'%, '+f1(j.shimDb,3)+' dB, APQ3 '+f1(j.apq3,3)+'%, APQ5 '+f1(j.apq5,3)+'%, APQ11 '+f1(j.apq11,3)+'%, DDA '+f1(j.dda,3)+'%.');
+    L.push('   Segmen '+f1(j.tEnd-j.tStart,1)+' s (SD '+f1(j.segSdSt,2)+' st)'+(j.usedFallbackSeg?' (fallback)':'')+', '+j.nPer+' siklus (valid T '+j.validPctT+'%, A '+j.validPctA+'%), kecocokan '+f1(j.ncc,2)+' ('+jq(j)+').');
+    if(j.warnings&&j.warnings.length)L.push('   Peringatan jitter/shimmer: '+j.warnings.join(' | '));
+   }else L.push('   Jitter/shimmer gagal: '+j.reason+' (kualitas: tidak andal).');
+  }
+ });
+ var g=RES.range;
+ if(g){
+  L.push('4. Rentang nada');
+  L.push('   Waktu rekam: '+(g.recordedAt||'-')+' | Kode: '+(g.sid||sLabel));
+  L.push('   Parameter: '+fmtCfg(g.cfg));
+  L.push('   Durasi '+f1(g.dur,1)+' s. Terendah '+f1(g.min,1)+' Hz ('+nn(g.min)+'), tertinggi '+f1(g.max,1)+' Hz ('+nn(g.max)+'), rentang '+f1(st(g.max,g.min),1)+' st ('+f1(st(g.max,g.min)/12,2)+' oktaf).');
+  if(g.warnings&&g.warnings.length)L.push('   Peringatan: '+g.warnings.join(' | '));
+ }
+ var d=deltas();
+ if(d.length){L.push('Selisih F0 antar tugas');d.forEach(function(x){L.push('   '+x[0]+': '+(x[1]>0?'+':'')+f1(x[1],2)+' st')})}
+ L.push('','Catatan: angka berasal dari mikrofon perangkat dan implementasi mandiri; verifikasi berkas .wav di Praat atau perangkat terstandar bila dibutuhkan untuk keputusan klinis. Intensitas adalah dBFS, bukan dB SPL terkalibrasi.');
+ return L.join('\n');
+}
+$('dCsv').addEventListener('click',function(){dl('ukur_suara_'+stamp()+'.csv','text/csv',csv())});
+$('dTxt').addEventListener('click',function(){dl('ukur_suara_'+stamp()+'.txt','text/plain',txt())});
+function setDelUi(armed){
+ var btn=$('dDel'),txtEl=$('dDelTxt');
+ if(!btn)return;
+ if(armed){
+  btn.classList.add('armed');
+  if(txtEl)txtEl.textContent='Tekan lagi untuk menghapus';
+ }else{
+  btn.classList.remove('armed');
+  if(txtEl)txtEl.textContent='Hapus semua hasil';
+ }
+}
+$('dDel').addEventListener('click',function(){
+ if(Date.now()-delArm>4000){
+  if(delTimer){clearTimeout(delTimer);delTimer=null}
+  delArm=Date.now();
+  setDelUi(true);
+  delTimer=setTimeout(function(){delArm=0;delTimer=null;setDelUi(false)},4000);
+  return;
+ }
+ if(delTimer){clearTimeout(delTimer);delTimer=null}
+ revokePlayer();
+ RES={};JSR={};WAV={};delArm=0;
+ sessionLocked=false;sessionSid='';sessionStamp='';
+ $('sid').value='';
+ setDelUi(false);
+ render();
+ $('sid').focus();
+ msg('Semua hasil dan rekaman sementara dihapus. Kode sesi dibuka kembali — isi kode baru untuk pasien berikutnya.',false);
+});
+
+$('legal').textContent='© '+APP.year+' '+APP.author+'. '+APP.license+'. '+APP.name+' v'+APP.version+'.'+(APP.contact?' Kontak: '+APP.contact+'.':'')+' Implementasi mandiri; bukan produk atau kode Praat. Praat adalah perangkat lunak karya Paul Boersma dan David Weenink.';
+render();btns();resize();
+})();
+</script>
+</body>
+</html>
